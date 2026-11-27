@@ -8,8 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run --passWithNoTests",
-    "test:system": "playwright test --pass-with-no-tests"
+    "test:unit": "vitest run tests/unit --passWithNoTests",
+    "test:system": "playwright test"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -27,5 +27,6 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.1.2"
-  }
+  },
+  "packageManager": "pnpm@10.33.2"
 }

@@ -1,0 +1,71 @@
+# Start the local stack with `docker compose up --detach --wait`.
+# Web: http://localhost:3000. WordPress: http://localhost:${WORDPRESS_PORT:-8081}.
+services:
+  db:
+    image: mysql@sha256:85b9bf2e29cf836ecb8c2a15a935d4ba0c606631dff1dd79531a11983c638f2a
+    command: ["mysqld", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ponto_alma}
+      MYSQL_USER: ${MYSQL_USER:-ponto_alma}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-local-password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local-root-password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --protocol=TCP -h 127.0.0.1 -u root -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  wordpress:
+    image: wordpress:6.9.1-php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WORDPRESS_PORT:-8081}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE:-ponto_alma}
+      WORDPRESS_DB_USER: ${MYSQL_USER:-ponto_alma}
+      WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD:-local-password}
+    volumes:
+      - wordpress_uploads:/var/www/html/wp-content/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "php -r \"exit(file_get_contents('http://127.0.0.1/wp-json/') === false ? 1 : 0);\""]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+  web:
+    image: node@sha256:d8e448a56fc63242f70026718378bd4b00f8c82e78d20eefb199224a4d8e33d8
+    working_dir: /workspace
+    command: ["sh", "-lc", "corepack enable && corepack pnpm@10.33.2 install --dir apps/web --frozen-lockfile && corepack pnpm@10.33.2 --dir apps/web dev --hostname 0.0.0.0"]
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - .:/workspace
+      - web_node_modules:/workspace/apps/web/node_modules
+      - pnpm_cache:/pnpm
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PNPM_HOME: /pnpm
+      COREPACK_HOME: /pnpm/corepack
+      npm_config_store_dir: /pnpm/store
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+volumes:
+  mysql_data:
+  wordpress_uploads:
+  web_node_modules:
+  pnpm_cache:

@@ -139,8 +139,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Integração [OPS-01] inicia a composição e verifica os três serviços.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Integração [OPS-01] inicia a composição e verifica os três serviços.
+- [x] Gate Full passa para o escopo da tarefa.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
