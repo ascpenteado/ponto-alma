@@ -7,7 +7,7 @@ Executar com `tlc-spec-driven`. O orquestrador valida as tarefas, despacha lotes
 **Design**: `.specs/features/ponto-e-alma-v1/design.md`
 **Status**: In Progress
 **Approved**: 2026-11-27 - user: "começa as tarefas. vc é o orquestrador e use modelos mais baratos para execucao, como o luna, por exemplo. dps revisa e me apresenta"
-**Build**: `git diff --check`
+**Build**: `pnpm --dir apps/web build; pnpm --dir apps/web typecheck; pnpm --dir apps/web lint`
 **Run unit**: `pnpm --dir apps/web test:unit --reporter=verbose`
 **Run system**: `pnpm --dir apps/web test:system --reporter=list`
 
@@ -123,8 +123,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Compilação, lint e tipos do scaffold. Testes ainda ausentes podem dar saída zero somente durante T1.
-- [ ] Gate Build passa para o escopo da tarefa.
+- [x] Compilação, lint e tipos do scaffold. Testes ainda ausentes podem dar saída zero somente durante T1.
+- [x] Gate Build passa para o escopo da tarefa.
 
 **Tests**: compilação, lint e tipos
 **Gate**: Build
