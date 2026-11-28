@@ -1083,3 +1083,54 @@ test("[WEB-07][WEB-08] home respeita movimento reduzido e mantém CTA utilizáve
   await storeLink.click();
   await expect(page).toHaveURL("http://localhost:3000/loja");
 });
+
+test("[CART-03] [CART-04] recupera a sacola após recarregar e isola sessões do navegador", async ({ browser }) => {
+  const firstContext = await browser.newContext();
+  const secondContext = await browser.newContext();
+
+  try {
+    const firstPage = await firstContext.newPage();
+    const initial = await firstPage.goto("http://localhost:3000/api/sacola");
+    expect(initial?.status()).toBe(200);
+    expect(initial?.headers()["cache-control"]).toContain("no-store");
+    expect(initial?.headers()["cart-token"]).toBeUndefined();
+    const empty = await initial!.json();
+    expect(empty.items).toEqual([]);
+    expect(empty.shipping_address).toBeUndefined();
+    expect(empty.billing_address).toBeUndefined();
+
+    const sessionToken = (await firstContext.cookies()).find((cookie) => cookie.name === "ponto_alma_cart");
+    expect(sessionToken).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
+    expect(await firstPage.evaluate(() => document.cookie)).not.toContain("ponto_alma_cart");
+    expect(JSON.stringify(empty)).not.toContain(sessionToken!.value);
+
+    // Seed the Woo session directly here so this proof does not depend on the Next mutation API.
+    const wpOrigin = `http://127.0.0.1:${wordpressPort}`;
+    const products = await fetchWithRetry(wpOrigin + "/wp-json/wc/store/v1/products?sku=PA-LOCAL-FIXTURE-001");
+    const [fixture] = await products.json();
+    expect(fixture?.sku).toBe("PA-LOCAL-FIXTURE-001");
+    const add = await fetchWithRetry(wpOrigin + "/wp-json/wc/store/v1/cart/add-item", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Cart-Token": sessionToken!.value },
+      body: JSON.stringify({ id: fixture.id, quantity: 1 }),
+    });
+    expect(add.status).toBe(201);
+
+    const reload = await firstPage.reload();
+    expect(reload?.headers()["cache-control"]).toContain("no-store");
+    const restored = await reload!.json();
+    expect(restored.items).toEqual([expect.objectContaining({ id: fixture.id, quantity: 1 })]);
+    expect(restored.totals).toMatchObject({ currency: "BRL", minorUnit: 2, subtotal: "15000" });
+
+    const secondPage = await secondContext.newPage();
+    const isolated = await secondPage.goto("http://localhost:3000/api/sacola");
+    expect(isolated?.status()).toBe(200);
+    expect(isolated?.headers()["cache-control"]).toContain("no-store");
+    expect((await isolated!.json()).items).toEqual([]);
+    const secondToken = (await secondContext.cookies()).find((cookie) => cookie.name === "ponto_alma_cart");
+    expect(secondToken?.value).toBeTruthy();
+    expect(secondToken?.value).not.toBe(sessionToken!.value);
+  } finally {
+    await Promise.all([firstContext.close(), secondContext.close()]);
+  }
+});

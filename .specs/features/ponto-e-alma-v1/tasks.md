@@ -369,8 +369,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Integração [CART-03] e [CART-04] usa recarga e dois contextos de navegador.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Integração [CART-03] e [CART-04] usa recarga e dois contextos de navegador e confere cookies privados e respostas sem cache.
+- [x] Gate Full aprovado. Vitest 15/15 e Playwright 13/13.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
@@ -695,5 +695,5 @@ Proof: walk - Conferir catálogo e regras aprovados, evidência de um pedido por
 ## Handoff
 
 **Settled mid-build**: nenhuma decisão de execução ainda.
-**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos e revisadas no HEAD 8da37fc. Em 2026-11-28, exec_vitrine (GPT-6-Luna) recebeu T9–T15, fase Public Storefront.
+**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos e revisadas no HEAD 8da37fc. Em 2026-11-28, exec_vitrine (GPT-6-Luna) concluiu T9–T15 e a revisão independente confirmou o fechamento no HEAD 513a38d. Em 2026-11-28, exec_sacola (GPT-6.2-Sol) recebeu T16–T18, fase Cart.
 **Walked**: aguardando implementação e ambientes autorizados.

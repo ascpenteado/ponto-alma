@@ -165,8 +165,8 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | WEB-08 | Explorar e editar a vitrine | Specify | Pending |
 | CART-01 | Selecionar variantes e manter a sacola | Specify | Pending |
 | CART-02 | Selecionar variantes e manter a sacola | Specify | Pending |
-| CART-03 | Selecionar variantes e manter a sacola | Specify | Pending |
-| CART-04 | Selecionar variantes e manter a sacola | Specify | Pending |
+| CART-03 | Selecionar variantes e manter a sacola | Execute | Done |
+| CART-04 | Selecionar variantes e manter a sacola | Execute | Done |
 | CART-05 | Selecionar variantes e manter a sacola | Execute | Done |
 | CART-06 | Selecionar variantes e manter a sacola | Execute | Done |
 | CART-07 | Selecionar variantes e manter a sacola | Specify | Pending |
