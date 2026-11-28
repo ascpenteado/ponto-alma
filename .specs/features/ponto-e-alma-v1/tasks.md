@@ -155,8 +155,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Integração verifica Woo ativo e as configurações publicadas, sem aproveitar credenciais de produção.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Integração verifica Woo ativo e as configurações publicadas, sem aproveitar credenciais de produção.
+- [x] Gate Full passa para o escopo da tarefa.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
