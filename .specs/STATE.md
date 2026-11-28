@@ -14,9 +14,9 @@
 ## Handoff
 
 - **Feature**: `.specs/features/ponto-e-alma-v1/`.
-- **Phase / Task**: Execute, T9 concluída; próxima T10.
-- **Completed**: T1 `f9941b3`, T2 `7878403`, T3 `cb3b19b`, T4 `da17534`, correção de tipagem `888a0c3`. T5 `e6cc0b6` (importador e provas; Full e Build aprovados) e T6 `ecd08be` (Store API). T7 `7eea774` (regra de compra). T8 `8da37fc` (metabox, campos REST e provas; Full aprovado).
-- **Verification**: T5 Playwright 3/3 e T6 Playwright 4/4 em `ponto-alma-test-resume-3`; T7 Playwright 5/5 e T8 Playwright 6/6 usando o nome padrão `ponto-alma-test-integration`; Vitest 8/8; typecheck, lint e PHP lint aprovados. Build, typecheck e lint de T5 passaram. A Store API devolve opções de venda e consulta, autoria aprovada, e exclui variante em revisão sem incluir preço na extensão. T7 rejeita consulta, preço não aprovado e estoque zerado preservando um item aceito. A metabox de Home permite editar a abertura e os destaques, rejeita IDs inválidos e expõe a revisão pública pela REST.
+- **Phase / Task**: Execute, T10 concluída; próxima T11.
+- **Completed**: T1 `f9941b3`, T2 `7878403`, T3 `cb3b19b`, T4 `da17534`, correção de tipagem `888a0c3`. T5 `e6cc0b6` (importador e provas; Full e Build aprovados) e T6 `ecd08be` (Store API). T7 `7eea774` (regra de compra). T8 `8da37fc` (metabox, campos REST e provas; Full aprovado). T9 48b4a93 (consulta pública paginada do catálogo); T10 concluída (loja com busca, categoria, estado vazio e teclado).
+- **Verification**: T5 Playwright 3/3 e T6 Playwright 4/4 em `ponto-alma-test-resume-3`; T7 Playwright 5/5 e T8 Playwright 6/6 usando o nome padrão `ponto-alma-test-integration`; Vitest 8/8; typecheck, lint e PHP lint aprovados. Build, typecheck e lint de T5 passaram. A Store API devolve opções de venda e consulta, autoria aprovada, e exclui variante em revisão sem incluir preço na extensão. T7 rejeita consulta, preço não aprovado e estoque zerado preservando um item aceito. A metabox de Home permite editar a abertura e os destaques, rejeita IDs inválidos e expõe a revisão pública pela REST. T9 Vitest 11/11; T10 Vitest 12/12 e Playwright 7/7; T10 corrigiu seletor CSS Module após HTTP 500 no primeiro Full.
 - **Blockers**: nenhum bloqueio local para iniciar a vitrine. A importação real aguarda o CSV e as mídias originais aprovadas.
-- **Next step**: T9 concluída com adaptador de catálogo e testes unitários; iniciar T10. WEB-01, WEB-02 e WEB-04 seguem em andamento até renderização e revalidação no Next.
+- **Next step**: iniciar T11; T10 usa a Store API interna http://wordpress e mantém as URLs públicas de mídia.
 - **Branch**: `codex/ponto-e-alma-v1`.

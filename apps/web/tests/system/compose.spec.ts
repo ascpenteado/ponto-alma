@@ -632,3 +632,80 @@ echo wp_json_encode([
     pa_home_highlight_work_ids: [fixture.publishedIds[0], fixture.publishedIds[1]],
   });
 });
+
+test("[WEB-05] loja combina busca, categoria, estado vazio e navegação por teclado", async ({ page }) => {
+  const setup = String.raw`$photo = term_exists('Fotografias', 'product_cat');
+if (!$photo) $photo = wp_insert_term('Fotografias', 'product_cat', ['slug' => 'fotografias']);
+$photoId = (int) (is_array($photo) ? $photo['term_id'] : $photo);
+$cartoon = term_exists('Caricaturas', 'product_cat');
+if (!$cartoon) $cartoon = wp_insert_term('Caricaturas', 'product_cat', ['slug' => 'caricaturas']);
+$cartoonId = (int) (is_array($cartoon) ? $cartoon['term_id'] : $cartoon);
+foreach ([
+  ['PA-T10-PHOTO', 'Paisagem do Mar fixture sintética', $photoId],
+  ['PA-T10-CARTOON', 'Dedo de Deus fixture sintética', $cartoonId],
+] as [$sku, $name, $categoryId]) {
+  $productId = wc_get_product_id_by_sku($sku);
+  $product = $productId ? wc_get_product($productId) : new WC_Product_Variable();
+  $product->set_name($name);
+  $product->set_slug(strtolower(str_replace(' ', '-', $sku)));
+  $product->set_sku($sku);
+  $product->set_status('publish');
+  $product->set_catalog_visibility('visible');
+  $product->set_category_ids([$categoryId]);
+  $product->update_meta_data('_ponto_alma_author', 'Autoria sintética');
+  $attribute = new WC_Product_Attribute();
+  $attribute->set_name('Formato');
+  $attribute->set_options(['40 x 60 cm']);
+  $attribute->set_visible(true);
+  $attribute->set_variation(true);
+  $product->set_attributes([$attribute]);
+  $product->save();
+  $variant = null;
+  foreach ($product->get_children() as $childId) {
+    $child = wc_get_product($childId);
+    if ($child && $child->get_sku() === $sku . '-VAR') { $variant = $child; break; }
+  }
+  if (!$variant) $variant = new WC_Product_Variation();
+  $variant->set_parent_id($product->get_id());
+  $variant->set_sku($sku . '-VAR');
+  $variant->set_attributes(['formato' => '40 x 60 cm']);
+  $variant->set_regular_price('100.00');
+  $variant->set_price('100.00');
+  $variant->set_status('publish');
+  $variant->update_meta_data('_ponto_alma_commercial_mode', 'venda');
+  $variant->update_meta_data('_ponto_alma_price_approved', 'yes');
+  $variant->save();
+  WC_Product_Variable::sync($product->get_id());
+}
+`;
+  compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", setup);
+
+  await page.goto("http://127.0.0.1:3000/loja");
+  await expect(page.getByRole("heading", { name: "Obras em exposição" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Paisagem do Mar fixture sintética/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Dedo de Deus fixture sintética/ })).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "Buscar por título" });
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(search).toBeFocused();
+  expect(await search.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe("3px");
+  await page.keyboard.type("PAISÁGEM do mar");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/q=PAIS%C3%81GEM/);
+  await expect(page.getByRole("link", { name: /Paisagem do Mar fixture sintética/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Dedo de Deus fixture sintética/ })).toHaveCount(0);
+
+  await page.getByRole("searchbox", { name: "Buscar por título" }).fill("fixture sintética");
+  await page.getByLabel("Categoria").selectOption("fotografias");
+  await page.getByRole("button", { name: "Buscar obras" }).click();
+  await expect(page.getByRole("link", { name: /Paisagem do Mar fixture sintética/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Dedo de Deus fixture sintética/ })).toHaveCount(0);
+
+  await page.getByRole("searchbox", { name: "Buscar por título" }).fill("título que não existe");
+  await page.getByRole("button", { name: "Buscar obras" }).click();
+  await expect(page.getByRole("heading", { name: "Nenhuma obra encontrada" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ver todas as obras" })).toHaveAttribute("href", "/loja");
+});

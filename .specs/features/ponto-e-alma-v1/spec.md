@@ -159,7 +159,7 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | WEB-02 | Explorar e editar a vitrine | Execute | In Progress |
 | WEB-03 | Explorar e editar a vitrine | Specify | Pending |
 | WEB-04 | Explorar e editar a vitrine | Execute | In Progress |
-| WEB-05 | Explorar e editar a vitrine | Specify | Pending |
+| WEB-05 | Explorar e editar a vitrine | Execute | Done |
 | WEB-06 | Explorar e editar a vitrine | Execute | In Progress |
 | WEB-07 | Explorar e editar a vitrine | Specify | Pending |
 | WEB-08 | Explorar e editar a vitrine | Specify | Pending |

@@ -19,20 +19,20 @@ export type CatalogWork = {
 };
 
 type StoreProduct = {
-  id: number;
+  id: number | string;
   type: string;
   slug: string;
   name: string;
   description?: string;
   short_description?: string;
-  images?: Array<{ id: number; src: string; alt?: string }>;
-  categories?: Array<{ id: number; name: string; slug: string }>;
+  images?: Array<{ id: number | string; src: string; alt?: string }>;
+  categories?: Array<{ id: number | string; name: string; slug: string }>;
   is_password_protected?: boolean;
   extensions?: {
     ponto_e_alma?: {
       author?: string;
       variants?: Array<{
-        id: number;
+        id: number | string;
         attributes?: Record<string, string>;
         commercial_mode: "venda" | "consulta";
       }>;
@@ -41,27 +41,26 @@ type StoreProduct = {
 };
 
 function wordpressUrl(): string {
-  const configured = process.env.WORDPRESS_PUBLIC_URL;
-  if (configured) return configured.replace(/\/$/, "");
-  const port = process.env.WORDPRESS_PORT ?? "8081";
-  return "http://localhost:" + port;
+  const configured = process.env.WORDPRESS_INTERNAL_URL;
+  return configured ? configured.replace(/\/$/, "") : "http://wordpress";
 }
 
 function normalizeProduct(product: StoreProduct): CatalogWork | null {
   const editorial = product.extensions?.ponto_e_alma;
-  if (product.type !== "variable" || !Number.isInteger(product.id) || !product.slug || !product.name
+  const id = Number(product.id);
+  if (product.type !== "variable" || !Number.isInteger(id) || !product.slug || !product.name
     || product.is_password_protected || !editorial?.variants?.length) return null;
   return {
-    id: Number(product.id),
+    id,
     slug: String(product.slug),
     name: String(product.name),
     description: product.description ?? "",
     shortDescription: product.short_description ?? "",
-    images: (product.images ?? []).map(({ id, src, alt }) => ({ id: Number(id), src: String(src), alt: alt ?? "" })),
-    categories: (product.categories ?? []).map(({ id, name, slug }) => ({ id: Number(id), name: String(name), slug: String(slug) })),
+    images: (product.images ?? []).map(({ id: imageId, src, alt }) => ({ id: Number(imageId), src: String(src), alt: alt ?? "" })),
+    categories: (product.categories ?? []).map(({ id: categoryId, name, slug }) => ({ id: Number(categoryId), name: String(name), slug: String(slug) })),
     author: editorial.author ?? "",
-    variants: editorial.variants.map(({ id, attributes, commercial_mode }) => ({
-      id: Number(id),
+    variants: editorial.variants.map(({ id: variantId, attributes, commercial_mode }) => ({
+      id: Number(variantId),
       attributes: attributes ?? {},
       commercialMode: commercial_mode,
     })),

@@ -271,8 +271,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E exercita busca, filtro, estado vazio e navegação pelo teclado.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E exercita busca com acento, filtro simultâneo, estado vazio e submissão por teclado; Playwright 7/7 aprovado.
+- [x] Gate Full passa para o escopo da tarefa; Vitest 12/12 e Playwright 7/7.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
@@ -608,6 +608,7 @@ Proof: run system | ✓ [WEB-04]
 
 **C12** - WHEN o visitante busca pelo título ou navega por uma categoria THEN o catálogo SHALL mostrar as obras publicadas que correspondem à consulta ou informar que não há resultados. (WEB-05, AC 5)
 Proof: run unit | ✓ [WEB-05]
+Proof: run system | ✓ [WEB-05]
 
 **C13** - WHEN o visitante abre uma ficha publicada THEN o site SHALL exibir título, mídia aprovada, descrição e autoria quando cadastradas, atributos aplicáveis e opções disponíveis da obra. (WEB-06, AC 6)
 Proof: run system | ✓ [WEB-06]
