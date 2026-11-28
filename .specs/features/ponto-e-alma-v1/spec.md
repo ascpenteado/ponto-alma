@@ -178,7 +178,7 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | CHK-06 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-07 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-08 | Fechar o pedido no site público | Execute | In Progress |
-| CHK-09 | Fechar o pedido no site público | Specify | Pending |
+| CHK-09 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-10 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-11 | Fechar o pedido no site público | Execute | In Progress |
 | OPS-01 | Homologar e publicar a nova loja | Specify | Pending |

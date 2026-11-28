@@ -98,6 +98,9 @@ function attempt_response(object $row): WP_REST_Response {
         return response(['state' => 'rejected', 'reason' => $rejections[$row->state]], 422);
     }
     $order = $row->order_id ? wc_get_order($row->order_id) : null;
+    if ($row->state === 'accepted' && !$order) {
+        return response(['state' => 'missing'], 404);
+    }
     // Recover a gateway result even if PHP stopped after Woo persisted the order status.
     if ($order && ($row->state === 'accepted' || $order->has_status(['on-hold', 'processing', 'completed']))) {
         return response([

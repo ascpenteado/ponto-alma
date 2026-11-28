@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Cart } from "@/commerce/cart";
 import { fetchCart } from "@/commerce/cart-client";
-import type { CheckoutAccepted, CheckoutResult, CheckoutSubmission } from "@/commerce/checkout";
+import type { CheckoutResult, CheckoutSubmission } from "@/commerce/checkout";
 import { parseAddress, states, type Address, type CheckoutQuote, type Selection } from "@/commerce/delivery";
 import type { PaymentMethod } from "@/commerce/payment-methods";
 
@@ -97,6 +98,7 @@ function CheckoutSummary({ cart, quote }: { cart: Cart; quote: CheckoutQuote | n
 }
 
 export function CheckoutView() {
+  const router = useRouter();
   const [cart, setCart] = useState<Cart | null>(null);
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
   const [address, setAddress] = useState<Address | null>(null);
@@ -105,7 +107,6 @@ export function CheckoutView() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [poll, setPoll] = useState(0);
-  const [accepted, setAccepted] = useState<CheckoutAccepted | null>(null);
   const busy = useRef(true);
 
   useEffect(() => {
@@ -136,7 +137,8 @@ export function CheckoutView() {
     setPoll(0);
     setProgress("");
     if (result.state === "accepted") {
-      setAccepted(result);
+      setProgress("Abrindo confirmação…");
+      router.replace("/checkout/confirmacao?recibo=" + encodeURIComponent(result.receipt));
     } else {
       setError(result.message);
       if (result.state === "review") {
@@ -148,7 +150,7 @@ export function CheckoutView() {
         setPayment(null);
       }
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (!pending) return;
@@ -235,17 +237,6 @@ export function CheckoutView() {
     });
     applyResult(result, attempt);
     busy.current = false;
-  }
-
-  if (accepted) {
-    return (
-      <div className="mx-auto max-w-[80rem]">
-        <h1 className={title}>Pedido recebido</h1>
-        <p className="mb-2 font-semibold">Pedido nº {accepted.number}</p>
-        <p>{accepted.status === "on-hold" || accepted.status === "pending" ? "Aguardando pagamento" : "Pedido registrado"}</p>
-        <Link href="/loja" className={action}>Voltar à loja</Link>
-      </div>
-    );
   }
 
   return (

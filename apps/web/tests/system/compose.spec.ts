@@ -1630,3 +1630,61 @@ test("[CHK-01] [CHK-05] [WEB-08] conclui como visitante por teclado e recupera r
   expect(submissions).toBe(1);
   expect(wooEval("echo count(wc_get_orders(['billing_email' => '" + email + "']));")).toBe("1");
 });
+
+test("[CHK-06] [CHK-09] [CHK-10] traz a situação do Woo e protege a confirmação em outra sessão", async ({ page, browser }) => {
+  await fillCart(page.request);
+  const address = { ...visitor, email: randomUUID() + "@example.test" };
+  const quote = await (await quoteDelivery(page.request, address)).json();
+  const result = await submitCheckout(page.request, {
+    attempt: randomUUID(), address, review: quote.review, paymentMethod: "bacs",
+  });
+  expect(result.status()).toBe(200);
+  const checkout = await result.json();
+  const query = "?recibo=" + checkout.receipt;
+  const confirmation = site + "/checkout/confirmacao" + query;
+  const confirmationApi = site + "/api/checkout/confirmacao" + query;
+  const stored = JSON.parse(wooEval(
+    "$orders = wc_get_orders(['billing_email' => '" + address.email + "', 'limit' => -1]); "
+    + "$order = reset($orders); $items = $order->get_items(); $line = reset($items); "
+    + "$shipping = $order->get_items('shipping'); $rate = reset($shipping); "
+    + "echo wp_json_encode(["
+    + "'number' => (string) $order->get_order_number(), 'status' => $order->get_status(), "
+    + "'sku' => $line->get_product()->get_sku(), 'quantity' => $line->get_quantity(), "
+    + "'shipping' => $rate->get_method_id(), 'shippingTotal' => wc_format_decimal($order->get_shipping_total(), 2), "
+    + "'total' => wc_format_decimal($order->get_total(), 2), 'currency' => $order->get_currency(), 'paid' => $order->is_paid()]);",
+  ));
+  expect(stored).toEqual({
+    number: checkout.number, status: "on-hold", sku: "PA-T11-SALE", quantity: 1,
+    shipping: "flat_rate", shippingTotal: "25.00", total: "145.00", currency: "BRL", paid: false,
+  });
+
+  const response = await page.goto(confirmation);
+  expect(response?.headers()["cache-control"]).toContain("no-store");
+  await expect(page.getByRole("heading", { name: "Pedido recebido" })).toBeVisible();
+  await expect(page.getByText(stored.number, { exact: true })).toBeVisible();
+  await expect(page.getByText("Aguardando pagamento", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(stored.number, { exact: true })).toBeVisible();
+  await expect(page.getByText("Aguardando pagamento", { exact: true })).toBeVisible();
+  const read = await page.request.get(confirmationApi);
+  expect(read.status()).toBe(200);
+  expect(read.headers()["cache-control"]).toContain("no-store");
+  expect(await read.json()).toEqual({ state: "accepted", number: stored.number, status: "on-hold" });
+  await expect(page.getByText(address.email, { exact: true })).toHaveCount(0);
+
+  const guest = await browser.newContext();
+  try {
+    const other = await guest.newPage();
+    await other.request.get(site + "/api/sacola");
+    await other.goto(confirmation);
+    await expect(other.getByRole("heading", { name: "Confirmação indisponível" })).toBeVisible();
+    await expect(other.getByText(stored.number, { exact: true })).toHaveCount(0);
+    await expect(other.getByText(address.email, { exact: true })).toHaveCount(0);
+    const denied = await other.request.get(confirmationApi);
+    expect(denied.status()).toBe(404);
+    expect(denied.headers()["cache-control"]).toContain("no-store");
+    expect(await denied.json()).toEqual({ state: "missing" });
+  } finally {
+    await guest.close();
+  }
+});

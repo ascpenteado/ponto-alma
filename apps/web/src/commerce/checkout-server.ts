@@ -63,3 +63,22 @@ export function checkoutAccepted(data: Record<string, unknown>): CheckoutAccepte
 
   return { state, receipt, number, status };
 }
+
+export type CheckoutReceipt =
+  | { state: "accepted"; number: string; status: string }
+  | { state: "missing" | "processing" | "unavailable" };
+
+export async function lookupCheckoutReceipt(receipt: unknown, session?: string): Promise<CheckoutReceipt> {
+  if (typeof receipt !== "string" || !receiptPattern.test(receipt) || !session) return { state: "missing" };
+
+  try {
+    const result = await requestWooCheckout(session, undefined, { lookup: { receipt } });
+    const order = checkoutAccepted(result);
+    if (order?.receipt === receipt) {
+      return { state: "accepted", number: order.number, status: order.status };
+    }
+    return { state: result.state === "processing" ? "processing" : "missing" };
+  } catch {
+    return { state: "unavailable" };
+  }
+}
