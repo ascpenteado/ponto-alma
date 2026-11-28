@@ -435,8 +435,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Vitest [CHK-05] prova a interseção e que um método indisponível não pode ser selecionado.
-- [ ] Gate Quick passa para o escopo da tarefa.
+- [x] Vitest [CHK-05] prova a interseção e que um método indisponível não pode ser selecionado.
+- [x] Gate Quick passou com Vitest 18/18. Playwright cumulativo 16/16, tipos e lint aprovados.
 
 **Tests**: unit
 **Gate**: Quick
@@ -695,5 +695,5 @@ Proof: walk - Conferir catálogo e regras aprovados, evidência de um pedido por
 ## Handoff
 
 **Settled mid-build**: nenhuma decisão de execução ainda.
-**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos e revisadas no HEAD 8da37fc. Em 2026-11-28, exec_vitrine (GPT-6-Luna) concluiu T9–T15 e a revisão independente confirmou o fechamento no HEAD 513a38d. Em 2026-11-28, exec_sacola (GPT-6.2-Sol) concluiu T16–T18 e a revisão independente confirmou o fechamento no HEAD 7440f27. Em 2026-11-28, exec_checkout (GPT-6.2-Astra) iniciou T19 e atingiu o limite de uso durante o teste. O orquestrador concluiu a entrega e confirmou o gate acumulado antes de retomar T20–T24.
+**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos e revisadas no HEAD 8da37fc. Em 2026-11-28, exec_vitrine (GPT-6-Luna) concluiu T9–T15 e a revisão independente confirmou o fechamento no HEAD 513a38d. Em 2026-11-28, exec_sacola (GPT-6.2-Sol) concluiu T16–T18 e a revisão independente confirmou o fechamento no HEAD 7440f27. Em 2026-11-28, exec_checkout (GPT-6.2-Astra) iniciou T19 e atingiu o limite de uso durante o teste. O orquestrador concluiu e revisou T19 no commit 1c8c007. exec_checkout_retomada (GPT-6.2-Sol) recebeu T20–T24 em 2026-11-28.
 **Walked**: o E2E de sacola percorreu a ficha sintética em `/loja/pa-t11-work` até `/sacola` a 390 px. Confirmou formato, recarga, isolamento, recálculo, recusa de estoque, recuperação por leitura e remoção até o estado vazio. Checkout e homologação aguardam suas fases.

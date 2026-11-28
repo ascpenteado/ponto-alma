@@ -174,7 +174,7 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | CHK-02 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-03 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-04 | Fechar o pedido no site público | Execute | In Progress |
-| CHK-05 | Fechar o pedido no site público | Specify | Pending |
+| CHK-05 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-06 | Fechar o pedido no site público | Specify | Pending |
 | CHK-07 | Fechar o pedido no site público | Specify | Pending |
 | CHK-08 | Fechar o pedido no site público | Specify | Pending |

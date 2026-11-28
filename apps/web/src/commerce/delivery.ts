@@ -1,4 +1,5 @@
 import { decodeHTML } from "entities";
+import { eligiblePaymentMethods, type PaymentMethod } from "./payment-methods";
 
 export const states = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
@@ -20,6 +21,7 @@ export type Delivery = {
   currency: "BRL";
   minorUnit: number;
   total: string;
+  paymentMethods: PaymentMethod[];
   packages: { id: number; rates: { id: string; name: string; price: string; selected: boolean }[] }[];
 };
 
@@ -49,6 +51,7 @@ export function parseAddress(input: unknown): Address | null {
 type WooRate = { rate_id: string; method_id: string; name: string; price: string; selected: boolean };
 export type ShippingCart = {
   items: unknown[];
+  payment_methods?: unknown;
   shipping_address: { country: string };
   shipping_rates: { package_id: number; shipping_rates: WooRate[] }[];
   totals: { total_price: string; currency_code: string; currency_minor_unit: number };
@@ -76,6 +79,7 @@ export function deliveryFromCart(cart: ShippingCart): Delivery | null {
 
   return {
     packages,
+    paymentMethods: eligiblePaymentMethods(cart.payment_methods),
     currency: "BRL",
     minorUnit: cart.totals.currency_minor_unit,
     total: cart.totals.total_price,
