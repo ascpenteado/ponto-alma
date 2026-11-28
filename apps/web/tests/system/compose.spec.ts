@@ -488,3 +488,147 @@ echo wp_json_encode(['productId' => $workId, 'baselineId' => $baselineId, 'varia
     expect(cart.items[0]).toMatchObject({ id: fixture.baselineId, quantity: 1, sku: "PA-LOCAL-FIXTURE-001" });
   }
 });
+
+
+test("[T8] editor publica abertura e destaques válidos no WordPress", async ({ page }) => {
+  const query = String.raw`$editorId = username_exists('local-home-editor');
+if (!$editorId) {
+  $editorId = wp_insert_user([
+    'user_login' => 'local-home-editor',
+    'user_pass' => 'local-home-editor-password',
+    'user_email' => 'home-editor@ponto-alma.example.test',
+    'role' => 'editor',
+  ]);
+}
+$page = get_page_by_path('home-editor-fixture-t8', OBJECT, 'page');
+$pageId = $page ? $page->ID : wp_insert_post([
+  'post_type' => 'page',
+  'post_status' => 'publish',
+  'post_title' => 'Home fixture T8',
+  'post_name' => 'home-editor-fixture-t8',
+  'post_content' => 'Conteúdo inicial da página da home.',
+]);
+wp_update_post(['ID' => $pageId, 'post_content' => 'Conteúdo inicial da página da home.']);
+update_option('show_on_front', 'page');
+update_option('page_on_front', $pageId);
+$draftIds = get_posts([
+  'post_type' => 'product',
+  'post_status' => 'draft',
+  'numberposts' => 1,
+  'fields' => 'ids',
+  'meta_key' => '_ponto_alma_t8_draft_fixture',
+]);
+$draftId = $draftIds ? $draftIds[0] : wp_insert_post([
+  'post_type' => 'product',
+  'post_status' => 'draft',
+  'post_title' => 'Obra em revisão T8',
+  'meta_input' => ['_ponto_alma_t8_draft_fixture' => 'yes'],
+]);
+$workAId = get_posts(['post_type' => 'product', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_ponto_alma_source_work_key', 'meta_value' => 'work-synthetic-t5-a'])[0] ?? 0;
+$variationIds = get_posts(['post_type' => 'product_variation', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'post_parent' => $workAId]);
+wp_set_current_user($editorId);
+$expires = time() + HOUR_IN_SECONDS;
+$token = WP_Session_Tokens::get_instance($editorId)->create($expires);
+$cookie = wp_generate_auth_cookie($editorId, $expires, 'logged_in', $token);
+$_COOKIE[LOGGED_IN_COOKIE] = $cookie;
+echo wp_json_encode([
+  'pageId' => (int) $pageId,
+  'editorRole' => get_userdata($editorId)->roles,
+  'cookieName' => LOGGED_IN_COOKIE,
+  'cookie' => $cookie,
+  'nonce' => wp_create_nonce('wp_rest'),
+  'publishedIds' => [
+    get_posts(['post_type' => 'product', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_ponto_alma_source_work_key', 'meta_value' => 'work-synthetic-t5-a'])[0] ?? 0,
+    get_posts(['post_type' => 'product', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_ponto_alma_source_work_key', 'meta_value' => 'work-synthetic-t5-b'])[0] ?? 0,
+  ],
+  'draftId' => (int) $draftId,
+  'nonWorkId' => (int) ($variationIds[0] ?? 0),
+]);`;
+  const output = compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", query);
+  const fixture = JSON.parse(output.trim().split(/\r?\n/).at(-1) ?? "{}");
+  expect(fixture.editorRole).toContain("editor");
+  expect(fixture.publishedIds).toHaveLength(2);
+  expect(fixture.publishedIds.every((id: number) => id > 0)).toBe(true);
+  const headers = {
+    "Content-Type": "application/json",
+    Cookie: `${fixture.cookieName}=${fixture.cookie}`,
+    "X-WP-Nonce": fixture.nonce,
+  };
+  const baseUrl = `http://127.0.0.1:${wordpressPort}/wp-json/wp/v2/pages/${fixture.pageId}`;
+  const values = {
+    pa_home_intro: "Uma galeria feita para aproximar pessoas e obras.",
+    pa_home_featured_work_id: fixture.publishedIds[0],
+    pa_home_highlight_work_ids: [fixture.publishedIds[1], fixture.publishedIds[0]],
+  };
+  const update = await fetchWithRetry(baseUrl, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ meta: values }),
+  });
+  const updated = await update.json();
+  expect(update.status, JSON.stringify(updated)).toBe(200);
+  expect(updated.meta).toMatchObject(values);
+
+  const read = await fetchWithRetry(baseUrl);
+  expect(read.status).toBe(200);
+  const revision = await read.json();
+  expect(revision.meta.pa_home_intro).toBe(values.pa_home_intro);
+  expect(revision.meta.pa_home_featured_work_id).toBe(fixture.publishedIds[0]);
+  expect(revision.meta.pa_home_highlight_work_ids).toEqual(values.pa_home_highlight_work_ids);
+
+  for (const invalidMeta of [
+    { pa_home_featured_work_id: fixture.draftId },
+    { pa_home_highlight_work_ids: [fixture.nonWorkId] },
+  ]) {
+    const invalid = await fetchWithRetry(baseUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ meta: invalidMeta }),
+    });
+    expect(invalid.status).toBe(400);
+    const error = await invalid.json();
+    expect(error.message).toContain("public and published WooCommerce work");
+  }
+  const unchangedResponse = await fetchWithRetry(baseUrl);
+  const unchanged = await unchangedResponse.json();
+  expect(unchanged.meta).toMatchObject(values);
+
+  page.setDefaultTimeout(5000);
+  await page.goto(`http://localhost:${wordpressPort}/wp-login.php`);
+  await page.getByLabel("Username or Email Address").fill("local-home-editor");
+  await page.locator("#user_pass").fill("local-home-editor-password");
+  await page.getByRole("button", { name: "Log In" }).click();
+  await page.goto(`http://localhost:${wordpressPort}/wp-admin/post.php?post=${fixture.pageId}&action=edit`);
+  const patternDialog = page.getByRole("dialog", { name: "Choose a pattern" });
+  if (await patternDialog.isVisible()) {
+    await patternDialog.getByRole("button", { name: "Close" }).click();
+  }
+  const metaBoxesToggle = page.getByRole("button", { name: "Meta Boxes" });
+  await expect(metaBoxesToggle).toBeVisible();
+  if ((await metaBoxesToggle.getAttribute("aria-expanded")) !== "true") {
+    await metaBoxesToggle.press("Enter");
+  }
+  await expect(page.locator("#ponto-alma-home-content")).toBeVisible();
+  await expect(page.locator("#ponto-alma-home-intro")).toHaveValue(values.pa_home_intro);
+  await expect(page.locator("#ponto-alma-home-featured option").filter({ hasText: `(#${fixture.publishedIds[0]})` })).toHaveCount(1);
+  await page.locator("#ponto-alma-home-intro").fill("Texto atualizado pela editora no painel.");
+  await page.locator("#ponto-alma-home-featured").selectOption(String(fixture.publishedIds[1]));
+  await page.locator("#ponto-alma-home-highlights").fill(`${fixture.publishedIds[0]}\n${fixture.publishedIds[1]}`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(async () => {
+    const response = await fetchWithRetry(baseUrl);
+    const revision = await response.json();
+    return revision.meta;
+  }).toMatchObject({
+    pa_home_intro: "Texto atualizado pela editora no painel.",
+    pa_home_featured_work_id: fixture.publishedIds[1],
+    pa_home_highlight_work_ids: [fixture.publishedIds[0], fixture.publishedIds[1]],
+  });
+  const publicRevisionResponse = await fetchWithRetry(baseUrl);
+  const publicRevision = await publicRevisionResponse.json();
+  expect(publicRevision.meta).toMatchObject({
+    pa_home_intro: "Texto atualizado pela editora no painel.",
+    pa_home_featured_work_id: fixture.publishedIds[1],
+    pa_home_highlight_work_ids: [fixture.publishedIds[0], fixture.publishedIds[1]],
+  });
+});

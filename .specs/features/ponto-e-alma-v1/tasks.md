@@ -237,8 +237,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Integração atualiza seleção por usuário editor e lê a nova revisão pelo REST.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Prova de sistema usa login de editor, altera campos pela metabox, lê a revisão pela REST pública, rejeita referências de rascunho e variante e preserva a seleção válida anterior.
+- [x] Gate Full passa para o escopo da tarefa. Playwright 6/6 no projeto padrão; Vitest 8/8; typecheck, lint e PHP lint aprovados.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
@@ -693,5 +693,5 @@ Proof: walk - Conferir catálogo e regras aprovados, evidência de um pedido por
 ## Handoff
 
 **Settled mid-build**: nenhuma decisão de execução ainda.
-**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T7 concluídas em commits atômicos.
+**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos.
 **Walked**: aguardando implementação e ambientes autorizados.
