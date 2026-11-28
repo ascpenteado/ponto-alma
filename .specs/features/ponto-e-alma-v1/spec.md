@@ -181,9 +181,9 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | CHK-09 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-10 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-11 | Fechar o pedido no site público | Execute | In Progress |
-| OPS-01 | Homologar e publicar a nova loja | Specify | Pending |
-| OPS-02 | Homologar e publicar a nova loja | Specify | Pending |
-| OPS-03 | Homologar e publicar a nova loja | Specify | Pending |
+| OPS-01 | Homologar e publicar a nova loja | Execute | Done |
+| OPS-02 | Homologar e publicar a nova loja | Execute | In Progress |
+| OPS-03 | Homologar e publicar a nova loja | Execute | In Progress |
 | OPS-04 | Homologar e publicar a nova loja | Specify | Pending |
 | OPS-05 | Homologar e publicar a nova loja | Specify | Pending |
 | OPS-06 | Homologar e publicar a nova loja | Specify | Pending |

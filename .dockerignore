@@ -1,0 +1,11 @@
+.git
+.specs
+**/node_modules
+**/.next
+**/.env*
+**/playwright-report
+**/test-results
+.agents
+.aws
+.codex
+wp/ponto-alma/import/fixtures
