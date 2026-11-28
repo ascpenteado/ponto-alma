@@ -1,5 +1,6 @@
 import { decodeHTML } from "entities";
 import { eligiblePaymentMethods, type PaymentMethod } from "./payment-methods";
+import type { Cart } from "./cart";
 
 export const states = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
@@ -24,6 +25,8 @@ export type Delivery = {
   paymentMethods: PaymentMethod[];
   packages: { id: number; rates: { id: string; name: string; price: string; selected: boolean }[] }[];
 };
+
+export type CheckoutQuote = Delivery & { cart: Cart; review: string | null };
 
 const addressFields = [
   "first_name", "last_name", "email", "address_1", "address_2", "city", "state", "postcode", "country",

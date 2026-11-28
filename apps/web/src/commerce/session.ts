@@ -4,6 +4,8 @@ import type { Cart, CartItem } from "./cart";
 
 const tokenCookie = "ponto_alma_cart";
 const sessionCookie = "ponto_alma_session";
+export const checkoutAttemptPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 const privateHeaders = { "Cache-Control": "private, no-store" };
 
 type WooCartItem = Pick<CartItem, "key" | "id" | "name" | "sku" | "quantity" | "variation"> & {
@@ -16,7 +18,7 @@ type WooCartItem = Pick<CartItem, "key" | "id" | "name" | "sku" | "quantity" | "
   totals: { line_total: string };
 };
 
-type WooCart = {
+export type WooCart = {
   items: WooCartItem[];
   totals: {
     currency_code: string;
@@ -32,6 +34,11 @@ export function cartJson(body: unknown, status = 200) {
 
 export function cartToken(request: NextRequest) {
   return request.cookies.get(tokenCookie)?.value;
+}
+
+export function cartSession(cookies: Pick<NextRequest["cookies"], "get">) {
+  const session = cookies.get(sessionCookie)?.value;
+  return session && checkoutAttemptPattern.test(session) ? session : undefined;
 }
 
 export function cartOrigin(request: NextRequest) {
@@ -58,7 +65,7 @@ export function requestWooCart(path: string, token?: string, body?: object) {
   });
 }
 
-function presentCart(cart: WooCart): Cart {
+export function presentCart(cart: WooCart): Cart {
   return {
     items: cart.items.map(({ key, id, name, sku, quantity, quantity_limits, variation, totals }) => ({
       key,
@@ -91,16 +98,24 @@ export async function cartResponse(request: NextRequest, upstream: Response, pri
   return withCartSession(request, cartJson(presentCart(await upstream.json() as WooCart)), token);
 }
 
-export function withCartSession(request: NextRequest, response: NextResponse, token: string) {
-  const cookies = {
+function cartCookieOptions(request: NextRequest) {
+  return {
     httpOnly: true,
     sameSite: "lax",
     secure: cartOrigin(request).startsWith("https:"),
     path: "/",
   } as const;
+}
 
+export function clearCartToken(request: NextRequest, response: NextResponse) {
+  response.cookies.set(tokenCookie, "", { ...cartCookieOptions(request), maxAge: 0 });
+  return response;
+}
+
+export function withCartSession(request: NextRequest, response: NextResponse, token: string) {
+  const cookies = cartCookieOptions(request);
   if (token !== cartToken(request)) response.cookies.set(tokenCookie, token, cookies);
-  if (!cartToken(request) || !request.cookies.get(sessionCookie)) {
+  if (!cartSession(request.cookies)) {
     response.cookies.set(sessionCookie, randomUUID(), cookies);
   }
   return response;

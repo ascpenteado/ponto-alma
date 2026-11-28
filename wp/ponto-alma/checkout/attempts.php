@@ -88,8 +88,14 @@ function find(string $session, string $column, string $value): ?object {
 }
 
 function attempt_response(object $row): WP_REST_Response {
-    if ($row->state === 'rejected') {
-        return response(['state' => 'rejected'], 422);
+    $rejections = [
+        'rejected' => 'woo_rejected',
+        'total_changed' => 'total_changed',
+        'review_changed' => 'review_changed',
+        'no_payment' => 'payment_unavailable',
+    ];
+    if (isset($rejections[$row->state])) {
+        return response(['state' => 'rejected', 'reason' => $rejections[$row->state]], 422);
     }
     $order = $row->order_id ? wc_get_order($row->order_id) : null;
     // Recover a gateway result even if PHP stopped after Woo persisted the order status.
@@ -97,7 +103,7 @@ function attempt_response(object $row): WP_REST_Response {
         return response([
             'state' => 'accepted',
             'receipt' => $row->receipt,
-            'number' => $order->get_order_number(),
+            'number' => (string) $order->get_order_number(),
             'status' => $order->get_status(),
         ]);
     }
@@ -124,7 +130,49 @@ function lookup(WP_REST_Request $request): WP_REST_Response {
     if (!$row && $column === 'attempt' && ($cart = cart_hash())) {
         $row = find($session, 'active_cart', $cart);
     }
-    return $row ? attempt_response($row) : response(['state' => 'missing'], 404);
+    if (!$row) {
+        return response(['state' => 'missing'], 404);
+    }
+    $result = attempt_response($row);
+    if ($request->get_param('recover') === '1' && cart_hash() === $row->cart_hash) {
+        $result->set_data($result->get_data() + ['resetCart' => true]);
+    }
+    return $result;
+}
+
+function review_state(\WC_Cart $cart, array $review, array $checkout): ?string {
+    $total = woocommerce_store_api_get_formatter('money')->format(
+        $cart->get_total('edit'), ['decimals' => wc_get_price_decimals()]
+    );
+    if ((int) $total !== (int) $checkout['expected_total']) {
+        return 'total_changed';
+    }
+
+    $expected_items = array_column($review['items'], 'quantity', 'key');
+    $items = array_map(static fn($item) => $item['quantity'], $cart->get_cart());
+    ksort($expected_items);
+    ksort($items);
+    if ($items !== $expected_items || WC()->customer->get_shipping_country() !== 'BR' || get_woocommerce_currency() !== 'BRL') {
+        return 'review_changed';
+    }
+
+    $expected_rates = array_column($review['rates'], 'rateId', 'packageId');
+    $chosen = WC()->session->get('chosen_shipping_methods', []);
+    $rates = [];
+    foreach (WC()->shipping()->get_packages() as $id => $package) {
+        $rate = $package['rates'][$chosen[$id] ?? ''] ?? null;
+        if (!$rate || in_array($rate->get_method_id(), ['local_pickup', 'pickup_location'], true)) {
+            return 'review_changed';
+        }
+        $rates[$id] = $rate->get_id();
+    }
+    ksort($expected_rates);
+    ksort($rates);
+    if (!$rates || $rates !== $expected_rates) {
+        return 'review_changed';
+    }
+
+    return isset(WC()->payment_gateways->get_available_payment_gateways()[$checkout['payment_method']]) ? null : 'no_payment';
 }
 
 function submit(WP_REST_Request $request): WP_REST_Response {
@@ -132,7 +180,9 @@ function submit(WP_REST_Request $request): WP_REST_Response {
     $input = $request->get_json_params();
     $attempt = $input['attempt'] ?? null;
     $checkout = $input['checkout'] ?? null;
-    if (!uuid($attempt) || !is_array($checkout) || !is_array($checkout['billing_address'] ?? null)
+    $review = $input['review'] ?? null;
+    if (!is_array($review['items'] ?? null) || !is_array($review['rates'] ?? null)
+        || !uuid($attempt) || !is_array($checkout) || !is_array($checkout['billing_address'] ?? null)
         || !is_array($checkout['shipping_address'] ?? null) || ($checkout['payment_method'] ?? null) !== 'bacs'
         || !is_string($checkout['expected_total'] ?? null) || !preg_match('/\A[0-9]{1,12}\z/', $checkout['expected_total'])) {
         return response(['state' => 'invalid'], 400);
@@ -148,7 +198,7 @@ function submit(WP_REST_Request $request): WP_REST_Response {
 
     $session = session_hash($request);
     $checkout = array_intersect_key($checkout, array_flip(['billing_address', 'shipping_address', 'payment_method', 'expected_total']));
-    $revision = hash_hmac('sha256', wp_json_encode($checkout), wp_salt('auth'));
+    $revision = hash_hmac('sha256', wp_json_encode([$checkout, $review]), wp_salt('auth'));
     $receipt = bin2hex(random_bytes(16));
     $table = table();
     $inserted = $wpdb->query($wpdb->prepare(
@@ -173,7 +223,17 @@ function submit(WP_REST_Request $request): WP_REST_Response {
             throw new \RuntimeException('Could not bind checkout attempt before payment.');
         }
     };
+    $review_failure = null;
+    $verify_review = static function (\WP_Error $errors, \WC_Cart $cart) use ($review, $checkout, &$review_failure) {
+        if (!$errors->has_errors()) {
+            $review_failure = $review_failure ?? review_state($cart, $review, $checkout);
+            if ($review_failure) {
+                $errors->add('ponto_alma_checkout_review_changed', 'Revise o pedido.');
+            }
+        }
+    };
     ignore_user_abort(true);
+    add_action('woocommerce_store_api_cart_errors', $verify_review, PHP_INT_MAX, 2);
     add_action('woocommerce_store_api_checkout_order_processed', $bind, PHP_INT_MIN);
     try {
         $store_request = new WP_REST_Request('POST', '/wc/store/v1/checkout');
@@ -182,18 +242,28 @@ function submit(WP_REST_Request $request): WP_REST_Response {
         }
         $result = rest_do_request($store_request);
     } finally {
+        remove_action('woocommerce_store_api_cart_errors', $verify_review, PHP_INT_MAX);
         remove_action('woocommerce_store_api_checkout_order_processed', $bind, PHP_INT_MIN);
     }
 
     $row = find($session, 'attempt', $attempt);
     $data = $result->get_data();
-    if ($row && $row->order_id && !$result->is_error() && (int) ($data['order_id'] ?? 0) === (int) $row->order_id
-        && ($data['payment_result']['payment_status'] ?? '') === 'success') {
-        $wpdb->update($table, ['state' => 'accepted'], ['id' => $id]);
-        $row->state = 'accepted';
-    } elseif ($row && !$row->order_id && $result->is_error() && $result->get_status() < 500) {
-        if ($wpdb->update($table, ['state' => 'rejected', 'active' => null], ['id' => $id]) === 1) {
-            $row->state = 'rejected';
+    $payment = $data['payment_result']['payment_status'] ?? '';
+    $order = $row && $row->order_id ? wc_get_order($row->order_id) : null;
+    $matching_order = $order && (int) ($data['order_id'] ?? 0) === (int) $row->order_id;
+    if ($matching_order && !$result->is_error() && $payment === 'success') {
+        if ($wpdb->update($table, ['state' => 'accepted'], ['id' => $id]) === 1) {
+            $row->state = 'accepted';
+        }
+    } elseif ($row) {
+        $rejected_before_payment = !$row->order_id && $result->is_error() && $result->get_status() < 500;
+        $declined = $matching_order && $payment === 'failure' && !$order->get_date_paid()
+            && $order->has_status(['pending', 'failed']);
+        if ($rejected_before_payment || $declined) {
+            $state = $review_failure ?? 'rejected';
+            if ($wpdb->update($table, ['state' => $state, 'active' => null], ['id' => $id]) === 1) {
+                $row->state = $state;
+            }
         }
     }
     return $row ? attempt_response($row) : response(['state' => 'processing', 'receipt' => $receipt], 202);

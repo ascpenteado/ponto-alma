@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
+import { createCheckoutQuote } from "@/commerce/checkout-review";
 import { deliveryFromCart, parseAddress } from "@/commerce/delivery";
-import { cartJson, cartOrigin, cartToken, requestWooCart, withCartSession } from "@/commerce/session";
+import { cartJson, cartOrigin, cartSession, cartToken, requestWooCart, withCartSession } from "@/commerce/session";
 
 function unavailable() {
   return cartJson({ message: "Nenhuma entrega disponível para este endereço." }, 422);
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
     if (response.status >= 400 && response.status < 500) return unavailable();
     if (!response.ok) throw new Error("Could not update the WooCommerce delivery.");
 
-    const delivery = deliveryFromCart(await response.json());
+    const delivery = createCheckoutQuote(await response.json(), cartSession(request.cookies));
     return withCartSession(
       request,
       delivery ? cartJson(delivery) : unavailable(),

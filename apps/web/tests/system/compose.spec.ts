@@ -1402,6 +1402,11 @@ test("[CHK-07] [CHK-10] reserva um pedido concorrente e recupera o recibo da res
     headers: { Origin: site }, data: { address: { ...shipping, email } },
   });
   expect(review.status()).toBe(200);
+  const quote = await review.json();
+  const snapshot = {
+    items: quote.cart.items.map(({ key, quantity }: { key: string; quantity: number }) => ({ key, quantity })),
+    rates: [{ packageId: quote.packages[0].id, rateId: quote.packages[0].rates[0].id }],
+  };
   const { cookies } = await request.storageState();
   const session = cookies.find(({ name }) => name === "ponto_alma_session")!.value;
   const token = cookies.find(({ name }) => name === "ponto_alma_cart")!.value;
@@ -1418,7 +1423,7 @@ test("[CHK-07] [CHK-10] reserva um pedido concorrente e recupera o recibo da res
     expected_total: "14500",
   };
   const submit = (key: string) => fetch(privateCheckout, {
-    method: "POST", headers, body: JSON.stringify({ attempt: key, checkout }),
+    method: "POST", headers, body: JSON.stringify({ attempt: key, checkout, review: snapshot }),
   });
 
   const [discarded, duplicate] = await Promise.all([
@@ -1464,4 +1469,85 @@ test("[CHK-07] [CHK-10] reserva um pedido concorrente e recupera o recibo da res
   expect(stranger.status).toBe(404);
   expect(await stranger.json()).toEqual({ state: "missing" });
   expect((await fetch(receiptUrl, { headers: { ...headers, "X-Ponto-Alma-Checkout-Secret": "" } })).status).toBe(401);
+});
+
+function quoteDelivery(request: import("@playwright/test").APIRequestContext, address = visitor) {
+  return request.post(site + "/api/checkout/entrega", { headers: { Origin: site }, data: { address } });
+}
+
+function submitCheckout(request: import("@playwright/test").APIRequestContext, data: object) {
+  return request.post(site + "/api/checkout", { headers: { Origin: site }, data });
+}
+
+test("[CHK-08] recusa o pedido quando o WooCommerce bloqueia a compra como visitante", async ({ request }) => {
+  await fillCart(request);
+  const attempt = randomUUID();
+  const address = { ...visitor, email: attempt + "@example.test" };
+  const quote = await (await quoteDelivery(request, address)).json();
+  expect(quote.paymentMethods).toEqual([{ id: "bacs", name: "Transferência bancária" }]);
+  expect(quote.review).toEqual(expect.any(String));
+  const before = await (await request.get(site + "/api/sacola")).json();
+
+  wooEval("update_option('woocommerce_enable_guest_checkout', 'no');");
+  try {
+    const response = await submitCheckout(request, { attempt, address, review: quote.review, paymentMethod: "bacs" });
+    expect(response.status()).toBe(422);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(await response.json()).toEqual({ state: "rejected", message: expect.stringMatching(/WooCommerce recusou o pedido/) });
+    expect(await (await request.get(site + "/api/sacola")).json()).toEqual(before);
+    expect(wooEval("echo count(wc_get_orders(['billing_email' => '" + address.email + "']));")).toBe("0");
+  } finally {
+    wooEval("update_option('woocommerce_enable_guest_checkout', 'yes');");
+  }
+});
+
+test("[CHK-11] [CHK-06] exige nova revisão após aumento ou redução no total do WooCommerce", async ({ request }) => {
+  await fillCart(request);
+  const address = { ...visitor, email: randomUUID() + "@example.test" };
+  const response = await quoteDelivery(request, address);
+  expect(response.status()).toBe(200);
+  let quote = await response.json();
+  expect(quote.total).toBe("14500");
+  const setPrice = (price: string) => wooEval(
+    "$p = wc_get_product(wc_get_product_id_by_sku('PA-T11-SALE')); "
+    + "$p->set_regular_price('" + price + "'); $p->set_price('" + price + "'); $p->save();",
+  );
+  const orderCount = () => wooEval(
+    "echo count(wc_get_orders(['status' => array_merge(array_keys(wc_get_order_statuses()), ['checkout-draft']), 'limit' => -1, 'return' => 'ids']));",
+  );
+  const before = orderCount();
+
+  try {
+    for (const [price, total] of [["130", "15500"], ["110", "13500"]]) {
+      setPrice(price);
+      const mismatch = await submitCheckout(request, {
+        attempt: randomUUID(), address, review: quote.review, paymentMethod: "bacs",
+      });
+      expect(mismatch.status()).toBe(409);
+      const changed = await mismatch.json();
+      expect(changed).toMatchObject({ state: "review", message: expect.stringMatching(/total mudou/i), quote: { total, currency: "BRL" } });
+      expect(changed.quote.review).not.toBe(quote.review);
+      expect(changed.receipt).toBeUndefined();
+      expect(orderCount()).toBe(before);
+      quote = changed.quote;
+    }
+
+    const acceptedAttempt = randomUUID();
+    const completed = await submitCheckout(request, {
+      attempt: acceptedAttempt, address, review: quote.review, paymentMethod: "bacs",
+    });
+    expect(completed.status()).toBe(200);
+    const order = await completed.json();
+    expect(order).toEqual({
+      state: "accepted", number: expect.stringMatching(/^\d+$/), status: "on-hold", receipt: expect.stringMatching(/^[0-9a-f]{32}$/),
+    });
+    expect(orderCount()).toBe(String(Number(before) + 1));
+    expect((await request.storageState()).cookies.map(({ name }) => name)).not.toContain("ponto_alma_cart");
+    const recovered = await request.get(site + "/api/checkout?attempt=" + acceptedAttempt);
+    expect(recovered.status()).toBe(200);
+    expect(await recovered.json()).toEqual(order);
+    expect((await (await request.get(site + "/api/sacola")).json()).items).toEqual([]);
+  } finally {
+    setPrice("120");
+  }
 });

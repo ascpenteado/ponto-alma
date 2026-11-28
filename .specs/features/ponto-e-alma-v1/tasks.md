@@ -467,8 +467,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Integração [CHK-08] e [CHK-11] força rejeição do Woo e alteração de total antes do pagamento.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Integração [CHK-08] e [CHK-11] força rejeição do Woo e alteração de total antes do pagamento.
+- [x] Gate Full passou com Playwright 19/19, Vitest 18/18, tipos, lint, PHP lint e Compose. A prova focada confirmou recuperação por UUID após descarte do Cart-Token.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
