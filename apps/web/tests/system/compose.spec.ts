@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
-import { afterAll, beforeAll, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 const root = resolve(process.cwd(), "../..");
 const wordpressPort = process.env.WORDPRESS_PORT ?? "8081";
@@ -11,14 +11,14 @@ const compose = (...args: string[]) =>
     stdio: ["ignore", "pipe", "pipe"],
   });
 
-beforeAll(() => {
+test.beforeAll(() => {
   compose("down", "--remove-orphans");
   compose("up", "--detach", "--wait", "--wait-timeout", "240");
-}, 240_000);
+});
 
-afterAll(() => {
+test.afterAll(() => {
   compose("down", "--remove-orphans");
-}, 60_000);
+});
 
 test("[OPS-01] disponibiliza Next.js, WordPress e MySQL pela composição local", async () => {
   const running = compose("ps", "--services", "--status", "running")
@@ -32,7 +32,7 @@ test("[OPS-01] disponibiliza Next.js, WordPress e MySQL pela composição local"
     fetch(`http://127.0.0.1:${wordpressPort}/wp-json/`),
   ]);
   expect(responses.map((response) => response.status)).toEqual([200, 200]);
-}, 120_000);
+});
 
 test("[T3] provisiona WooCommerce local com configurações e fixture sintética", async () => {
   compose(
@@ -123,4 +123,4 @@ echo wp_json_encode([
     fixtureProduct: "Obra fixture sintética de homologação",
     expectedTotal: true,
   });
-}, 180_000);
+});

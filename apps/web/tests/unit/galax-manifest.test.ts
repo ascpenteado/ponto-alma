@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { normalizeReconciledCsv } from "../../../../tools/galax-manifest/src/index.mjs";
 
-const columns = [
+const columns: string[] = [
   "chave_obra",
   "chave_variante",
   "titulo",
@@ -23,7 +23,7 @@ const columns = [
   "midia_aprovada",
 ];
 
-const validRow = {
+const validRow: Record<string, string> = {
   chave_obra: "work-fixture-01",
   chave_variante: "variant-fixture-01-print",
   titulo: "Obra de fixture sintética 01",
@@ -48,8 +48,8 @@ const validRow = {
   midia_aprovada: "",
 };
 
-function csv(rows) {
-  const encode = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+function csv(rows: Array<Record<string, string>>): string {
+  const encode = (value: string | undefined): string => `"${String(value ?? "").replaceAll('"', '""')}"`;
   return [
     columns.join(","),
     ...rows.map((row) => columns.map((column) => encode(row[column])).join(",")),
