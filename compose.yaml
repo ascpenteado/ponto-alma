@@ -90,6 +90,7 @@ services:
       - pnpm_cache:/pnpm
     environment:
       NEXT_TELEMETRY_DISABLED: "1"
+      WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-5500000000000} # Synthetic local fixture; production supplies the gallery number
       PNPM_HOME: /pnpm
       COREPACK_HOME: /pnpm/corepack
       npm_config_store_dir: /pnpm/store

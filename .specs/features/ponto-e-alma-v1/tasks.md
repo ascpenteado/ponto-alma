@@ -287,8 +287,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E [WEB-06] e [CART-06] verifica opções exatas e mensagem do WhatsApp.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E [WEB-06] e [CART-06] verifica tuplas exatas, compra elegível, indisponibilidade de estoque e mensagem de consulta com formato selecionado; Playwright 8/8 aprovado.
+- [x] Gate Full passa para o escopo da tarefa; Vitest 12/12 e Playwright 8/8.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full

@@ -709,3 +709,82 @@ foreach ([
   await expect(page.getByRole("heading", { name: "Nenhuma obra encontrada" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Ver todas as obras" })).toHaveAttribute("href", "/loja");
 });
+
+test("[WEB-06][CART-06] ficha mostra tuplas exatas, elegibilidade canônica e consulta WhatsApp", async ({ page }) => {
+  const setup = String.raw`$photo = term_exists('Fotografias', 'product_cat');
+$photoId = (int) (is_array($photo) ? $photo['term_id'] : $photo);
+$productId = wc_get_product_id_by_sku('PA-T11-WORK');
+$product = $productId ? wc_get_product($productId) : new WC_Product_Variable();
+$product->set_name('Matriz de formatos fixture sintética');
+$product->set_slug('pa-t11-work');
+$product->set_sku('PA-T11-WORK');
+$product->set_status('publish');
+$product->set_catalog_visibility('visible');
+$product->set_category_ids([$photoId]);
+$product->set_description('<p>Descrição aprovada da fixture.</p>');
+$product->update_meta_data('_ponto_alma_author', 'Autoria sintética da ficha');
+$attribute = new WC_Product_Attribute();
+$attribute->set_name('Formato');
+$attribute->set_options(['40 x 60 cm', '60 x 80 cm', '80 x 120 cm']);
+$attribute->set_visible(true);
+$attribute->set_variation(true);
+$product->set_attributes([$attribute]);
+$product->save();
+foreach ([
+  ['PA-T11-SALE', '40 x 60 cm', 'venda', '120.00', 5],
+  ['PA-T11-QUOTE', '60 x 80 cm', 'consulta', '', 0],
+  ['PA-T11-OUT', '80 x 120 cm', 'venda', '90.00', 0],
+] as [$sku, $format, $mode, $price, $stock]) {
+  $variant = null;
+  foreach ($product->get_children() as $childId) {
+    $child = wc_get_product($childId);
+    if ($child && $child->get_sku() === $sku) { $variant = $child; break; }
+  }
+  if (!$variant) $variant = new WC_Product_Variation();
+  $variant->set_parent_id($product->get_id());
+  $variant->set_sku($sku);
+  $variant->set_attributes(['formato' => $format]);
+  if ($price !== '') { $variant->set_regular_price($price); $variant->set_price($price); }
+  else { $variant->set_regular_price(''); $variant->set_price(''); }
+  $variant->set_manage_stock(true);
+  $variant->set_stock_quantity($stock);
+  $variant->set_stock_status($stock > 0 ? 'instock' : 'outofstock');
+  $variant->set_status('publish');
+  $variant->update_meta_data('_ponto_alma_commercial_mode', $mode);
+  $variant->update_meta_data('_ponto_alma_price_approved', $mode === 'venda' ? 'yes' : 'no');
+  $variant->save();
+}
+WC_Product_Variable::sync($product->get_id());
+`;
+  compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", setup);
+
+  page.setDefaultTimeout(10_000);
+  await page.goto("http://localhost:3000/loja/pa-t11-work");
+  await expect(page.getByRole("heading", { name: "Matriz de formatos fixture sintética" })).toBeVisible();
+  await expect(page.getByText("Por Autoria sintética da ficha")).toBeVisible();
+  await expect(page.getByText("Descrição aprovada da fixture.")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  const options = await page.locator("#work-variant option").allTextContents();
+  expect(options).toEqual([
+    "formato: 40 x 60 cm · R$\u00a0120,00",
+    "formato: 60 x 80 cm · Sob consulta",
+    "formato: 80 x 120 cm · Indisponível",
+  ]);
+  await expect(page.getByRole("status").filter({ hasText: "Disponível para compra · R$\u00a0120,00" })).toBeVisible();
+
+  const consultation = page.locator("#work-variant option").filter({ hasText: "Sob consulta" });
+  await page.locator("#work-variant").selectOption(await consultation.getAttribute("value") ?? "");
+  const whatsapp = page.getByRole("link", { name: "Consultar pelo WhatsApp" });
+  await expect(whatsapp).toBeVisible();
+  const href = await whatsapp.getAttribute("href");
+  expect(href).toBeTruthy();
+  const whatsappUrl = new URL(href!);
+  expect(whatsappUrl.pathname).toBe("/5500000000000");
+  expect(whatsappUrl.searchParams.get("text")).toBe(
+    "Olá, gostaria de saber mais sobre a obra: Matriz de formatos fixture sintética — formato: 60 x 80 cm.",
+  );
+
+  const outOfStock = page.locator("#work-variant option").filter({ hasText: "Indisponível" });
+  await page.locator("#work-variant").selectOption(await outOfStock.getAttribute("value") ?? "");
+  await expect(page.getByRole("status").filter({ hasText: "Este formato está indisponível para compra" })).toBeVisible();
+});

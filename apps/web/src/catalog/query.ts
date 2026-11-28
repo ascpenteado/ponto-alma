@@ -103,3 +103,71 @@ export async function getPublicCatalog(
   }
   return filterCatalog(all, options);
 }
+
+
+export type StoreVariantDetails = {
+  id: number;
+  parentId: number;
+  price: number | null;
+  currency: string;
+  purchasable: boolean;
+  inStock: boolean;
+};
+
+type StoreVariation = {
+  id: number | string;
+  parent: number | string;
+  type: string;
+  is_password_protected?: boolean;
+  is_purchasable?: boolean;
+  is_in_stock?: boolean;
+  prices?: { price?: string; currency_code?: string; currency_minor_unit?: number };
+};
+
+function normalizeStoreVariation(product: StoreVariation, expectedParent: number): StoreVariantDetails | null {
+  const id = Number(product.id);
+  const parentId = Number(product.parent);
+  if (!Number.isInteger(id) || id < 1 || parentId !== expectedParent || product.type !== "variation" || product.is_password_protected) return null;
+  const priceValue = Number(product.prices?.price);
+  const minorUnit = Number(product.prices?.currency_minor_unit ?? 2);
+  return {
+    id,
+    parentId,
+    price: Number.isFinite(priceValue) && priceValue > 0 ? priceValue / (10 ** minorUnit) : null,
+    currency: product.prices?.currency_code ?? "BRL",
+    purchasable: product.is_purchasable === true,
+    inStock: product.is_in_stock === true,
+  };
+}
+
+export async function getPublicWorkBySlug(slug: string, fetcher: typeof fetch = fetch): Promise<CatalogWork | null> {
+  const url = new URL("/wp-json/wc/store/v1/products", wordpressUrl());
+  url.searchParams.set("slug", slug);
+  url.searchParams.set("per_page", "100");
+  url.searchParams.set("catalog_visibility", "catalog");
+  const response = await fetcher(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Public work request failed with HTTP " + response.status + ".");
+  const products = await response.json() as StoreProduct[];
+  return products.map(normalizeProduct).find((work): work is CatalogWork => work !== null && work.slug === slug) ?? null;
+}
+
+export async function getPublicVariantsForWork(workId: number, fetcher: typeof fetch = fetch): Promise<Map<number, StoreVariantDetails>> {
+  const variants = new Map<number, StoreVariantDetails>();
+  for (let page = 1; ; page += 1) {
+    const url = new URL("/wp-json/wc/store/v1/products", wordpressUrl());
+    url.searchParams.set("type", "variation");
+    url.searchParams.set("parent", String(workId));
+    url.searchParams.set("per_page", "100");
+    url.searchParams.set("page", String(page));
+    const response = await fetcher(url, { cache: "no-store" });
+    if (!response.ok) throw new Error("Public variant request failed with HTTP " + response.status + ".");
+    const products = await response.json() as StoreVariation[];
+    for (const product of products) {
+      const variant = normalizeStoreVariation(product, workId);
+      if (variant) variants.set(variant.id, variant);
+    }
+    const totalPages = Number(response.headers.get("X-WP-TotalPages") ?? "1");
+    if (page >= (Number.isFinite(totalPages) ? totalPages : 1)) break;
+  }
+  return variants;
+}
