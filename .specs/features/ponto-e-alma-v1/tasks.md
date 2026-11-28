@@ -255,8 +255,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Vitest [WEB-05] verifica título, categoria e ausência de resultados.
-- [ ] Gate Quick passa para o escopo da tarefa.
+- [x] Vitest [WEB-05] verifica título, categoria e ausência de resultados; Quick 11/11 aprovado.
+- [x] Gate Quick passa para o escopo da tarefa.
 
 **Tests**: unit
 **Gate**: Quick
@@ -693,5 +693,5 @@ Proof: walk - Conferir catálogo e regras aprovados, evidência de um pedido por
 ## Handoff
 
 **Settled mid-build**: nenhuma decisão de execução ainda.
-**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos.
+**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos e revisadas no HEAD 8da37fc. Em 2026-11-28, exec_vitrine (GPT-6-Luna) recebeu T9–T15, fase Public Storefront.
 **Walked**: aguardando implementação e ambientes autorizados.
