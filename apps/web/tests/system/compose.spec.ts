@@ -846,3 +846,108 @@ if ($page) wp_update_post(['ID' => $page->ID, 'post_password' => '']);
 `);
   }
 });
+
+test("[WEB-01][WEB-02][WEB-03] home abre a obra selecionada, CTA e destaques na ordem editorial", async ({ page }) => {
+  const setup = String.raw`$sourceId = get_posts([
+  'post_type' => 'product',
+  'post_status' => 'publish',
+  'numberposts' => 1,
+  'fields' => 'ids',
+  'meta_key' => '_ponto_alma_source_work_key',
+  'meta_value' => 'work-synthetic-t5-a',
+])[0] ?? 0;
+$imageId = get_post_thumbnail_id($sourceId);
+$category = term_exists('Fotografias', 'product_cat');
+$categoryId = (int) (is_array($category) ? $category['term_id'] : $category);
+$works = [];
+foreach ([
+  ['PA-T13-FEATURED', 'Abertura da mostra fixture sintética'],
+  ['PA-T13-HIGHLIGHT', 'Destaque da mostra fixture sintética'],
+] as [$sku, $title]) {
+  $productId = wc_get_product_id_by_sku($sku);
+  $product = $productId ? wc_get_product($productId) : new WC_Product_Variable();
+  $product->set_name($title);
+  $product->set_slug(strtolower(str_replace(' ', '-', $sku)));
+  $product->set_sku($sku);
+  $product->set_status('publish');
+  $product->set_catalog_visibility('visible');
+  $product->set_category_ids([$categoryId]);
+  $product->set_image_id($imageId);
+  $product->update_meta_data('_ponto_alma_author', 'Autoria sintética');
+  $attribute = new WC_Product_Attribute();
+  $attribute->set_name('Formato');
+  $attribute->set_options(['40 x 60 cm']);
+  $attribute->set_visible(true);
+  $attribute->set_variation(true);
+  $product->set_attributes([$attribute]);
+  $product->save();
+  $variantSku = $sku . '-VAR';
+  $variant = null;
+  foreach ($product->get_children() as $childId) {
+    $child = wc_get_product($childId);
+    if ($child && $child->get_sku() === $variantSku) { $variant = $child; break; }
+  }
+  if (!$variant) $variant = new WC_Product_Variation();
+  $variant->set_parent_id($product->get_id());
+  $variant->set_sku($variantSku);
+  $variant->set_attributes(['formato' => '40 x 60 cm']);
+  $variant->set_regular_price('150.00');
+  $variant->set_price('150.00');
+  $variant->set_status('publish');
+  $variant->update_meta_data('_ponto_alma_commercial_mode', 'venda');
+  $variant->update_meta_data('_ponto_alma_price_approved', 'yes');
+  $variant->save();
+  WC_Product_Variable::sync($product->get_id());
+  $works[] = (int) $product->get_id();
+}
+$page = get_page_by_path('home-editorial-fixture-t13', OBJECT, 'page');
+$pageId = $page ? (int) $page->ID : (int) wp_insert_post([
+  'post_type' => 'page',
+  'post_status' => 'publish',
+  'post_title' => 'Home editorial fixture T13',
+  'post_name' => 'home-editorial-fixture-t13',
+]);
+update_option('show_on_front', 'page');
+update_option('page_on_front', $pageId);
+update_post_meta($pageId, 'pa_home_intro', 'Texto editorial da exposição de teste.');
+update_post_meta($pageId, 'pa_home_featured_work_id', $works[0]);
+update_post_meta($pageId, 'pa_home_highlight_work_ids', [$works[1], $works[0], $works[1]]);
+echo wp_json_encode(['pageId' => $pageId, 'works' => $works, 'imageId' => $imageId]);
+`;
+  const output = compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", setup);
+  const fixture = JSON.parse(output.trim().split(/\r?\n/).at(-1) ?? "{}");
+  expect(fixture.works).toHaveLength(2);
+  expect(fixture.imageId).toBeGreaterThan(0);
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("http://localhost:3000/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+    await expect(page.getByRole("heading", { name: "Abertura da mostra fixture sintética" })).toBeVisible();
+    await expect(page.getByText("Texto editorial da exposição de teste.")).toBeVisible();
+
+    const storeLink = page.getByRole("link", { name: "Explorar obras" });
+    await expect(storeLink).toBeVisible();
+    const storeBox = await storeLink.boundingBox();
+    expect(storeBox).not.toBeNull();
+    expect(storeBox!.y + storeBox!.height).toBeLessThanOrEqual(viewport.height);
+
+    const heroImage = page.locator("main > section").first().getByRole("img", { name: "Abertura da mostra fixture sintética" });
+    await expect(heroImage).toBeVisible();
+    await expect.poll(() => heroImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+
+    const sections = page.locator("main > section");
+    await expect(sections.nth(1).getByRole("heading", { name: "Em destaque" })).toBeVisible();
+    const highlightHrefs = await sections.nth(1).getByRole("link").evaluateAll((links) =>
+      links.map((link) => link.getAttribute("href")),
+    );
+    expect(highlightHrefs).toEqual([
+      "/loja/pa-t13-highlight",
+      "/loja/pa-t13-featured",
+    ]);
+  }
+
+  await page.locator("main > section").nth(1).getByRole("link").first().click();
+  await expect(page).toHaveURL("http://localhost:3000/loja/pa-t13-highlight");
+  await expect(page.getByRole("heading", { name: "Destaque da mostra fixture sintética" })).toBeVisible();
+});

@@ -1,6 +1,27 @@
 import { expect, test } from "vitest";
 import { filterCatalog, getPublicCatalog, type CatalogWork } from "../../src/catalog/query";
 
+test("[WEB-01] catálogo consulta somente os IDs editoriais quando a home informa obras", async () => {
+  const previousUrl = process.env.WORDPRESS_INTERNAL_URL;
+  process.env.WORDPRESS_INTERNAL_URL = "http://wordpress";
+  const requests: URL[] = [];
+  const fetcher: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    requests.push(url);
+    return new Response(JSON.stringify([]), { headers: { "X-WP-TotalPages": "1" } });
+  };
+  try {
+    await getPublicCatalog({ includeIds: [19, 23] }, fetcher);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].searchParams.getAll("include[]")).toEqual(["19", "23"]);
+    expect(requests[0].searchParams.get("catalog_visibility")).toBe("catalog");
+  } finally {
+    if (previousUrl === undefined) delete process.env.WORDPRESS_INTERNAL_URL;
+    else process.env.WORDPRESS_INTERNAL_URL = previousUrl;
+  }
+});
+
+
 const works: CatalogWork[] = [
   {
     id: 17,
@@ -69,6 +90,26 @@ test("[WEB-05] Store API pagina todo o catálogo e normaliza somente obras vari�
     expect(catalog.map(({ id }) => id)).toEqual([17, 18]);
     expect(catalog[0]).toMatchObject({ id: 17, author: "Artista", variants: [{ id: 29, attributes: { pa_formato: "40 × 60 cm" }, commercialMode: "consulta" }] });
     expect(catalog[0].images[0]).toMatchObject({ id: 23, src: "http://localhost:8081/mar.jpg" });
+  } finally {
+    if (previousUrl === undefined) delete process.env.WORDPRESS_INTERNAL_URL;
+    else process.env.WORDPRESS_INTERNAL_URL = previousUrl;
+  }
+});
+
+test("[WEB-01] catálogo consulta somente os IDs editoriais quando a home informa obras", async () => {
+  const previousUrl = process.env.WORDPRESS_INTERNAL_URL;
+  process.env.WORDPRESS_INTERNAL_URL = "http://wordpress";
+  const requests: URL[] = [];
+  const fetcher: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    requests.push(url);
+    return new Response(JSON.stringify([]), { headers: { "X-WP-TotalPages": "1" } });
+  };
+  try {
+    await getPublicCatalog({ includeIds: [19, 23] }, fetcher);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].searchParams.getAll("include[]")).toEqual(["19", "23"]);
+    expect(requests[0].searchParams.get("catalog_visibility")).toBe("catalog");
   } finally {
     if (previousUrl === undefined) delete process.env.WORDPRESS_INTERNAL_URL;
     else process.env.WORDPRESS_INTERNAL_URL = previousUrl;

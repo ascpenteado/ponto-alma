@@ -1,0 +1,210 @@
+.main {
+  background: var(--background);
+  color: var(--foreground);
+}
+.hero,
+.heroCompact {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 6vw, 6rem) clamp(1.25rem, 6vw, 6rem) clamp(3rem, 7vw, 6rem);
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(2rem, 7vw, 7rem);
+  align-items: center;
+}
+.heroCompact {
+  min-height: 25rem;
+}
+.editorial {
+  max-width: 38rem;
+}
+.eyebrow {
+  margin: 0;
+  color: var(--color-gallery-terracotta);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.editorial h1 {
+  max-width: 11ch;
+  margin: 1rem 0 1.25rem;
+  font: 500 clamp(2.8rem, 6.7vw, 6.4rem)/.92 var(--font-display);
+  letter-spacing: -.065em;
+}
+.intro {
+  max-width: 32rem;
+  margin: 0 0 1.6rem;
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  line-height: 1.6;
+}
+.storeLink {
+  display: inline-flex;
+  min-height: 3.2rem;
+  align-items: center;
+  justify-content: center;
+  padding: .8rem 1.35rem;
+  background: var(--color-gallery-terracotta);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.storeLink:hover {
+  background: #54281f;
+}
+.featuredLink {
+  display: block;
+  width: fit-content;
+  margin-top: 1rem;
+  color: #713629;
+  font-size: .92rem;
+  font-weight: 700;
+  text-underline-offset: .25em;
+}
+.storeLink:focus-visible,
+.featuredLink:focus-visible,
+.card:focus-visible {
+  outline: 3px solid #af4f35;
+  outline-offset: 4px;
+}
+.artwork {
+  min-width: 0;
+  margin: 0;
+}
+.artwork > img,
+.artworkFallback {
+  display: grid;
+  width: 100%;
+  height: min(65vh, 760px);
+  min-height: 340px;
+  place-items: center;
+  object-fit: contain;
+  background: #e4dfd3;
+}
+.artworkFallback {
+  color: #8c887c;
+  font: italic 1.7rem var(--font-display);
+}
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: .8rem 0 0;
+  color: #57584f;
+  font-size: .88rem;
+}
+.caption span:first-child {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.highlights {
+  padding: clamp(2.5rem, 5vw, 5rem) clamp(1.25rem, 6vw, 6rem) 6rem;
+  background: #e9e4d8;
+}
+.sectionHeading {
+  max-width: 1600px;
+  margin: 0 auto 1.5rem;
+}
+.sectionHeading h2 {
+  margin: .35rem 0 0;
+  font: 500 clamp(2rem, 4vw, 3.5rem)/1 var(--font-display);
+  letter-spacing: -.05em;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: grid;
+  gap: .55rem;
+  color: inherit;
+  text-decoration: none;
+}
+.cardArtwork {
+  display: grid;
+  aspect-ratio: 4 / 5;
+  place-items: center;
+  overflow: hidden;
+  background: var(--background);
+}
+.cardArtwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cardTitle {
+  margin-top: .25rem;
+  font: 500 clamp(1.15rem, 2vw, 1.65rem)/1.1 var(--font-display);
+}
+.cardAuthor {
+  color: #57584f;
+  font-size: .9rem;
+}
+.cardAction {
+  margin-top: .25rem;
+  color: #713629;
+  font-size: .88rem;
+  font-weight: 700;
+}
+.card:hover .cardAction {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+@media (max-width: 720px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 1.4rem;
+    padding: 2.5rem 1.1rem 2.8rem;
+    align-items: start;
+  }
+  .heroCompact {
+    min-height: auto;
+    padding: 3rem 1.1rem;
+  }
+  .editorial h1 {
+    margin: .65rem 0 .9rem;
+    font-size: clamp(2.75rem, 12vw, 4.5rem);
+  }
+  .intro {
+    margin-bottom: 1.1rem;
+  }
+  .artwork > img,
+  .artworkFallback {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+  }
+  .caption {
+    font-size: .8rem;
+  }
+  .highlights {
+    padding: 2.8rem 1.1rem 4rem;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.4rem .75rem;
+  }
+  .cardTitle {
+    font-size: 1.08rem;
+  }
+}
+@media (max-width: 390px) {
+  .hero {
+    padding-top: 2rem;
+  }
+  .editorial h1 {
+    font-size: 2.75rem;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

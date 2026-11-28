@@ -12,7 +12,7 @@ export type CatalogWork = {
   name: string;
   description: string;
   shortDescription: string;
-  images: Array<{ id: number; src: string; alt: string }>;
+  images: Array<{ id: number; src: string; alt: string; srcset?: string; sizes?: string }>;
   categories: CatalogCategory[];
   author: string;
   variants: CatalogVariant[];
@@ -25,7 +25,7 @@ type StoreProduct = {
   name: string;
   description?: string;
   short_description?: string;
-  images?: Array<{ id: number | string; src: string; alt?: string }>;
+  images?: Array<{ id: number | string; src: string; alt?: string; srcset?: string; sizes?: string }>;
   categories?: Array<{ id: number | string; name: string; slug: string }>;
   is_password_protected?: boolean;
   extensions?: {
@@ -56,7 +56,7 @@ function normalizeProduct(product: StoreProduct): CatalogWork | null {
     name: String(product.name),
     description: product.description ?? "",
     shortDescription: product.short_description ?? "",
-    images: (product.images ?? []).map(({ id: imageId, src, alt }) => ({ id: Number(imageId), src: String(src), alt: alt ?? "" })),
+    images: (product.images ?? []).map(({ id: imageId, src, alt, srcset, sizes }) => ({ id: Number(imageId), src: String(src), alt: alt ?? "", srcset, sizes })).filter((image) => image.id > 0 && image.src),
     categories: (product.categories ?? []).map(({ id: categoryId, name, slug }) => ({ id: Number(categoryId), name: String(name), slug: String(slug) })),
     author: editorial.author ?? "",
     variants: editorial.variants.map(({ id: variantId, attributes, commercial_mode }) => ({
@@ -85,7 +85,7 @@ export function filterCatalog(
 }
 
 export async function getPublicCatalog(
-  options: { title?: string; category?: string } = {},
+  options: { title?: string; category?: string; includeIds?: number[] } = {},
   fetcher: typeof fetch = fetch,
 ): Promise<CatalogWork[]> {
   const all: CatalogWork[] = [];
@@ -94,6 +94,7 @@ export async function getPublicCatalog(
     url.searchParams.set("per_page", "100");
     url.searchParams.set("page", String(page));
     url.searchParams.set("catalog_visibility", "catalog");
+    for (const id of options.includeIds ?? []) url.searchParams.append("include[]", String(id));
     const response = await fetcher(url, { cache: "no-store" });
     if (!response.ok) throw new Error("Public catalog request failed with HTTP " + response.status + ".");
     const products = await response.json() as StoreProduct[];
@@ -101,7 +102,7 @@ export async function getPublicCatalog(
     const totalPages = Number(response.headers.get("X-WP-TotalPages") ?? "1");
     if (page >= (Number.isFinite(totalPages) ? totalPages : 1)) break;
   }
-  return filterCatalog(all, options);
+  return filterCatalog(all, { title: options.title, category: options.category });
 }
 
 

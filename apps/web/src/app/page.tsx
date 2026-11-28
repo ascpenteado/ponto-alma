@@ -1,103 +1,110 @@
-import Image from "next/image";
+import Link from "next/link";
+import { getEditorialHome } from "@/editorial/home";
+import { SiteFooter, SiteHeader } from "@/ui/site-chrome";
+import styles from "./home.module.css";
 
-export default function Home() {
+export default async function HomePage() {
+  const home = await getEditorialHome();
+  const featured = home.featuredWork;
+  const title = featured?.name ?? "Ponto e Alma Galeria";
+  const intro = home.intro || "Obras selecionadas em fotografia e caricatura.";
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <>
+      <SiteHeader current="home" />
+      <main className={styles.main}>
+        <section
+          className={featured ? styles.hero : styles.heroCompact}
+          aria-labelledby="home-title"
+        >
+          <div className={styles.editorial}>
+            <p className={styles.eyebrow}>Galeria de fotografia e caricatura</p>
+            <h1 id="home-title">{title}</h1>
+            <p className={styles.intro}>{intro}</p>
+            <Link className={styles.storeLink} href="/loja">
+              Explorar obras
+            </Link>
+            {featured && (
+              <Link
+                className={styles.featuredLink}
+                href={"/loja/" + encodeURIComponent(featured.slug)}
+              >
+                Ver obra em destaque <span aria-hidden="true">↗</span>
+              </Link>
+            )}
+          </div>
+          {featured && (
+            <figure className={styles.artwork}>
+              {featured.images[0] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={featured.images[0].src}
+                  srcSet={featured.images[0].srcset}
+                  sizes="(max-width: 720px) 92vw, 54vw"
+                  alt={featured.images[0].alt || featured.name}
+                  fetchPriority="high"
+                />
+              ) : (
+                <div
+                  className={styles.artworkFallback}
+                  role="img"
+                  aria-label="Imagem da obra em destaque indisponível"
+                >
+                  Ponto e Alma
+                </div>
+              )}
+              <figcaption className={styles.caption}>
+                <span>{featured.name}</span>
+                {featured.author && <span>{featured.author}</span>}
+              </figcaption>
+            </figure>
+          )}
+        </section>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+        {home.highlightWorks.length > 0 && (
+          <section className={styles.highlights} aria-labelledby="highlights-title">
+            <div className={styles.sectionHeading}>
+              <p className={styles.eyebrow}>Seleção da galeria</p>
+              <h2 id="highlights-title">Em destaque</h2>
+            </div>
+            <ul className={styles.grid}>
+              {home.highlightWorks.map((work) => (
+                <li key={work.id}>
+                  <Link
+                    className={styles.card}
+                    href={"/loja/" + encodeURIComponent(work.slug)}
+                  >
+                    <span className={styles.cardArtwork}>
+                      {work.images[0] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={work.images[0].src}
+                          srcSet={work.images[0].srcset}
+                          sizes="(max-width: 700px) 46vw, 30vw"
+                          alt={work.images[0].alt || work.name}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className={styles.artworkFallback} aria-hidden="true">
+                          Ponto e Alma
+                        </span>
+                      )}
+                    </span>
+                    <span className={styles.cardTitle}>{work.name}</span>
+                    {work.author && (
+                      <span className={styles.cardAuthor}>{work.author}</span>
+                    )}
+                    <span className={styles.cardAction}>
+                      Ver obra <span aria-hidden="true">↗</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      <SiteFooter />
+    </>
   );
 }

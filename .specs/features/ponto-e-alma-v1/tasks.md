@@ -319,8 +319,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E [WEB-01], [WEB-02] e [WEB-03] em celular e desktop confere conteúdo e destino.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E [WEB-01], [WEB-02] e [WEB-03] em celular (390×844) e desktop confere conteúdo, CTA, ordem e destino.
+- [x] Gate Full passa para o escopo da tarefa: Vitest 15/15, Playwright 10/10, typecheck, lint e Compose aprovados.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
