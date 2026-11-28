@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 import type { CatalogVariant, StoreVariantDetails } from "@/catalog/query";
+import { fetchCart } from "@/commerce/cart-client";
 import styles from "./product.module.css";
 
 type VariantOption = CatalogVariant & { canonical: StoreVariantDetails | null };
@@ -17,7 +19,9 @@ function labelFor(variant: VariantOption): string {
 
 export function VariantSelector({ workName, variants, whatsappNumber }: Props) {
   const [selectedId, setSelectedId] = useState(variants[0]?.id ?? 0);
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<{ message: string; error: boolean; offerCart: boolean } | null>(null);
+  const [pending, setPending] = useState(false);
+  const inFlight = useRef(false);
   const selected = variants.find((variant) => variant.id === selectedId) ?? variants[0];
   const canPurchase = selected?.commercialMode === "venda"
     && selected.canonical?.purchasable === true
@@ -31,11 +35,33 @@ export function VariantSelector({ workName, variants, whatsappNumber }: Props) {
     : null;
 
   if (!selected) return <p>Esta obra não tem formatos públicos disponíveis.</p>;
+  const blocked = pending || Boolean(notice?.error && notice.offerCart);
+
+  async function addToCart(variantId: number) {
+    if (inFlight.current || blocked) return;
+    inFlight.current = true;
+    setPending(true);
+    setNotice(null);
+    const result = await fetchCart({ action: "add", variantId, quantity: 1 });
+    const accepted = result.ok && result.cart.items.some((item) => item.id === variantId);
+    setNotice({
+      message: result.ok
+        ? accepted ? "Formato adicionado à sacola." : "Não foi possível confirmar o formato na sacola. Confira os itens."
+        : result.message,
+      error: !accepted,
+      offerCart: result.ok || result.needsRefresh,
+    });
+    setPending(false);
+    inFlight.current = false;
+  }
 
   return (
     <section className={styles.selection} aria-label="Formatos disponíveis">
       <label htmlFor="work-variant">Formato</label>
-      <select id="work-variant" value={selected.id} onChange={(event) => { setSelectedId(Number(event.target.value)); setMessage(""); }}>
+      <select id="work-variant" value={selected.id} disabled={pending} onChange={(event) => {
+        setSelectedId(Number(event.target.value));
+        if (!notice?.error || !notice.offerCart) setNotice(null);
+      }}>
         {variants.map((variant) => <option key={variant.id} value={variant.id}>{labelFor(variant)}</option>)}
       </select>
       {selected.commercialMode === "consulta" ? (
@@ -49,13 +75,24 @@ export function VariantSelector({ workName, variants, whatsappNumber }: Props) {
       ) : canPurchase ? (
         <>
           <p className={styles.purchaseState} role="status">Disponível para compra · {labelFor(selected).split(" · ").at(-1)}</p>
-          <button className={styles.purchase} type="button" onClick={() => setMessage("A sacola será conectada a esta ficha na próxima etapa.")}>
+          <button
+            className={styles.purchase + " aria-disabled:cursor-not-allowed aria-disabled:opacity-60"}
+            type="button"
+            aria-disabled={blocked}
+            onClick={() => void addToCart(selected.id)}
+          >
             Adicionar à sacola
           </button>
-          {message && <p role="status">{message}</p>}
         </>
       ) : (
         <p className={styles.unavailable} role="status">Este formato está indisponível para compra no momento.</p>
+      )}
+      <p className="empty:sr-only" role="status">{pending ? "Adicionando à sacola…" : notice?.error ? "" : notice?.message}</p>
+      {notice?.error && <p className={styles.unavailable} role="alert">{notice.message}</p>}
+      {notice?.offerCart && (
+        <Link className="font-semibold text-gallery-terracotta underline underline-offset-4" href="/sacola">
+          Ver sacola
+        </Link>
       )}
     </section>
   );

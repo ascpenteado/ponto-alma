@@ -690,6 +690,8 @@ foreach ([
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Sacola", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
   expect(await search.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe("3px");
   await page.keyboard.type("PAISÁGEM do mar");
@@ -1216,4 +1218,121 @@ test("[CART-01] [CART-02] [CART-07] a API aplica ações no Woo e preserva a úl
   const removed = await remove.json();
   expect(removed.items).toEqual([]);
   expect(removed.totals).toMatchObject({ subtotal: "0", total: "0" });
+});
+
+test("[CART-01] [CART-02] [CART-03] [CART-04] [CART-07] [WEB-08] ficha e sacola operam por teclado com recarga e recusa visível", async ({ page, browser }) => {
+  const origin = "http://localhost:3000";
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/loja/pa-t11-work");
+  const add = page.getByRole("button", { name: "Adicionar à sacola" });
+  await page.getByLabel("Formato", { exact: true }).press("Tab");
+  await expect(add).toBeFocused();
+  await expect(add).toHaveCSS("outline-style", "solid");
+  await add.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Formato adicionado à sacola." })).toBeVisible();
+  await page.getByRole("link", { name: "Ver sacola" }).press("Enter");
+  await expect(page).toHaveURL(origin + "/sacola");
+  const header = page.getByRole("banner");
+  const navigation = header.getByRole("navigation", { name: "Navegação principal" });
+  await expect(navigation.getByRole("link", { name: "Sacola" })).toHaveAttribute("aria-current", "page");
+  for (const name of ["Loja", "A galeria", "Sacola"]) {
+    await expect(navigation.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await expect(header.getByRole("link", { name: "Ponto e Alma, início" })).toBeVisible();
+  expect(await header.getByRole("link").evaluateAll((links) => links.every((link) => {
+    const { left, right } = link.getBoundingClientRect();
+    return left >= 0 && right <= window.innerWidth;
+  }))).toBe(true);
+
+  const row = page.getByRole("listitem").filter({ hasText: "Matriz de formatos fixture sintética" });
+  await expect(row.getByText(/40 x 60 cm/).first()).toBeVisible();
+  const quantity = row.getByRole("spinbutton", { name: /Quantidade de Matriz/ });
+  const update = row.getByRole("button", { name: /Atualizar quantidade de Matriz/ });
+  const summary = page.getByRole("region", { name: "Resumo da sacola" });
+  await expect(quantity).toHaveValue("1");
+  await expect(summary.getByText(/R\$\s*120,00/).first()).toBeVisible();
+
+  await page.reload();
+  await expect(quantity).toHaveValue("1");
+  const other = await browser.newPage();
+  try {
+    await other.goto(origin + "/sacola");
+    await expect(other.getByText("Sua sacola está vazia.")).toBeVisible();
+    await expect(other.getByRole("link", { name: "Continuar para o checkout" })).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+
+  let releaseUpdate!: () => void;
+  const updateReady = new Promise<void>((resolve) => { releaseUpdate = resolve; });
+  await page.route("**/api/sacola", async (route) => {
+    if (route.request().method() === "POST") await updateReady;
+    await route.continue();
+  });
+
+  try {
+    await quantity.fill("2");
+    await quantity.press("Tab");
+    await expect(update).toBeFocused();
+    await expect(update).toHaveCSS("outline-style", "solid");
+    await update.press("Enter");
+    await expect(page.getByRole("status")).toHaveText("Recalculando sacola…");
+    await expect(summary.getByText(/R\$\s*120,00/).first()).toBeVisible();
+  } finally {
+    releaseUpdate();
+    await page.unrouteAll({ behavior: "wait" });
+  }
+  await expect(page.getByRole("status")).toHaveText("Quantidade atualizada.");
+  await expect(update).toBeFocused();
+  await expect(quantity).toHaveValue("2");
+  await expect(summary.getByText(/R\$\s*240,00/).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Continuar para o checkout" })).toHaveAttribute("href", "/checkout");
+
+  const setFixtureStock = (stock: number) => compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", `
+    $variation = wc_get_product(wc_get_product_id_by_sku('PA-T11-SALE'));
+    $variation->set_stock_quantity(${stock});
+    $variation->save();
+  `);
+
+  setFixtureStock(2);
+  try {
+    await quantity.fill("3");
+    await update.press("Enter");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(/fora dos limites de quantidade/);
+    await expect(quantity).toHaveValue("2");
+    await expect(update).toBeFocused();
+    await expect(summary.getByText(/R\$\s*240,00/).first()).toBeVisible();
+  } finally {
+    setFixtureStock(5);
+  }
+
+  let attempts = 0;
+  await page.route("**/api/sacola", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    attempts += 1;
+    return route.abort();
+  });
+  try {
+    await quantity.fill("3");
+    await update.press("Enter");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(/Não foi possível confirmar a alteração/);
+    await expect(quantity).toHaveValue("2");
+    await expect(page.getByRole("link", { name: "Continuar para o checkout" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Atualizar sacola", exact: true }).press("Enter");
+    await expect(page.getByRole("status")).toHaveText("Sacola atualizada.");
+    await expect(quantity).toHaveValue("2");
+    expect(attempts).toBe(1);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+  }
+
+  const remove = row.getByRole("button", { name: /Remover Matriz/ });
+  await update.press("Tab");
+  await expect(remove).toBeFocused();
+  await remove.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Item removido da sacola.");
+  await expect(page.getByRole("heading", { name: "Sacola", exact: true })).toBeFocused();
+  await expect(page.getByText("Sua sacola está vazia.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explorar a loja" })).toHaveAttribute("href", "/loja");
+  await expect(page.getByRole("link", { name: "Continuar para o checkout" })).toHaveCount(0);
 });

@@ -2,7 +2,7 @@ import Link from "next/link";
 import styles from "./site-chrome.module.css";
 
 type SiteHeaderProps = {
-  current?: "home" | "store" | "gallery";
+  current?: "home" | "store" | "gallery" | "cart";
 };
 
 export function SiteHeader({ current }: SiteHeaderProps) {
@@ -17,6 +17,9 @@ export function SiteHeader({ current }: SiteHeaderProps) {
         </Link>
         <Link href="/quem-somos" aria-current={current === "gallery" ? "page" : undefined}>
           A galeria
+        </Link>
+        <Link href="/sacola" aria-current={current === "cart" ? "page" : undefined}>
+          Sacola
         </Link>
       </nav>
     </header>

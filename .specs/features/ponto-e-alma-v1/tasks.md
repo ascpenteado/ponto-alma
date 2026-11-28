@@ -401,8 +401,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E replica alteração de quantidade, remoção, estado vazio e falha com foco e anúncio de status.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E de 390 px percorre ficha e sacola por teclado, confirma isolamento, recálculo, rejeição do Woo, recuperação de falha de conexão, foco após remoção e estado vazio.
+- [x] Gate Full aprovado. Vitest 15/15, Playwright 15/15, build, tipos, lint e Compose.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
@@ -696,4 +696,4 @@ Proof: walk - Conferir catálogo e regras aprovados, evidência de um pedido por
 
 **Settled mid-build**: nenhuma decisão de execução ainda.
 **Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos e revisadas no HEAD 8da37fc. Em 2026-11-28, exec_vitrine (GPT-6-Luna) concluiu T9–T15 e a revisão independente confirmou o fechamento no HEAD 513a38d. Em 2026-11-28, exec_sacola (GPT-6.2-Sol) recebeu T16–T18, fase Cart.
-**Walked**: aguardando implementação e ambientes autorizados.
+**Walked**: o E2E de sacola percorreu a ficha sintética em `/loja/pa-t11-work` até `/sacola` a 390 px. Confirmou formato, recarga, isolamento, recálculo, recusa de estoque, recuperação por leitura e remoção até o estado vazio. Checkout e homologação aguardam suas fases.
