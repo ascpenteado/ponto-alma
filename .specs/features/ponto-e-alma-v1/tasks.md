@@ -303,8 +303,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E [MIG-07] abre as quatro URLs e compara o conteúdo aprovado da fixture.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E [MIG-07] abre as quatro URLs, compara textos/links/lista, remove conteúdo ativo e retorna 404 para páginas protegidas/fora da lista; Playwright 9/9 aprovado.
+- [x] Gate Full passa para o escopo da tarefa; Vitest 13/13 e Playwright 9/9.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
@@ -593,6 +593,7 @@ Proof: run system | ✓ [MIG-06]
 
 **C7** - WHEN os textos institucionais são aprovados THEN o site SHALL publicar Quem Somos, Contato, Trocas e Devoluções e Privacidade a partir do WordPress. (MIG-07, AC 7)
 Proof: run system | ✓ [MIG-07]
+Proof: run unit | ✓ [MIG-07]
 
 **C8** - WHEN a home com conteúdo publicado é aberta THEN o site SHALL mostrar a obra de abertura, o texto editorial publicado e um link visível para a loja. (WEB-01, AC 1)
 Proof: run system | ✓ [WEB-01]

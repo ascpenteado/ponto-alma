@@ -788,3 +788,61 @@ WC_Product_Variable::sync($product->get_id());
   await page.locator("#work-variant").selectOption(await outOfStock.getAttribute("value") ?? "");
   await expect(page.getByRole("status").filter({ hasText: "Este formato está indisponível para compra" })).toBeVisible();
 });
+
+test("[MIG-07] publica quatro páginas institucionais, sanitiza HTML e oculta conteúdo protegido", async ({ page }) => {
+  const slugs = ["quem-somos", "contato", "trocas-e-devolucoes", "politica-de-privacidade"];
+  const setup = String.raw`foreach ([
+  'quem-somos' => ['Quem somos · fixture aprovada', 'A galeria de teste apresenta obras selecionadas.'],
+  'contato' => ['Contato · fixture aprovada', 'Fale com a equipe de teste da galeria.'],
+  'trocas-e-devolucoes' => ['Trocas e devoluções · fixture aprovada', 'Consulte as condições de teste para trocas.'],
+  'politica-de-privacidade' => ['Política de privacidade · fixture aprovada', 'Leia como a fixture de teste trata dados.'],
+] as $slug => [$title, $paragraph]) {
+  $existing = get_page_by_path($slug, OBJECT, 'page');
+  $content = '<h2>Conteúdo aprovado</h2><p>' . esc_html($paragraph) . '</p><p><a href="https://galeria.example.test/' . esc_attr($slug) . '" onclick="window.__unsafe = true">Acessar referência da galeria</a></p><ul><li>Informação editorial preservada</li></ul><script>window.__unsafe = true</script><a href="javascript:alert(1)">Link bloqueado</a>';
+  $post = [
+    'post_type' => 'page',
+    'post_status' => 'publish',
+    'post_title' => $title,
+    'post_name' => $slug,
+    'post_content' => $content,
+    'post_password' => '',
+  ];
+  if ($existing) { $post['ID'] = $existing->ID; wp_update_post($post); }
+  else { wp_insert_post($post); }
+}
+`;
+  compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", setup);
+  try {
+    for (const slug of slugs) {
+      const response = await page.goto("http://localhost:3000/" + slug);
+      expect(response?.status(), slug).toBe(200);
+      await expect(page.getByRole("heading", { name: /fixture aprovada/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Conteúdo aprovado" })).toBeVisible();
+      await expect(page.getByText(/galeria de teste|equipe de teste|condições de teste|fixture de teste/)).toBeVisible();
+      await expect(page.getByRole("link", { name: "Acessar referência da galeria" })).toHaveAttribute(
+        "href",
+        "https://galeria.example.test/" + slug,
+      );
+      await expect(page.locator("li")).toContainText("Informação editorial preservada");
+      await expect(page.locator("article script")).toHaveCount(0);
+      await expect(page.locator("[onclick]")).toHaveCount(0);
+      await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
+      expect(await page.evaluate(() => (window as Window & { __unsafe?: boolean }).__unsafe)).toBeUndefined();
+    }
+
+    compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", String.raw`
+$page = get_page_by_path('contato', OBJECT, 'page');
+wp_update_post(['ID' => $page->ID, 'post_password' => 'fixture-secret']);
+`);
+    const protectedResponse = await page.goto("http://localhost:3000/contato");
+    expect(protectedResponse?.status()).toBe(404);
+
+    const missingResponse = await page.goto("http://localhost:3000/pagina-inexistente");
+    expect(missingResponse?.status()).toBe(404);
+  } finally {
+    compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", String.raw`
+$page = get_page_by_path('contato', OBJECT, 'page');
+if ($page) wp_update_post(['ID' => $page->ID, 'post_password' => '']);
+`);
+  }
+});

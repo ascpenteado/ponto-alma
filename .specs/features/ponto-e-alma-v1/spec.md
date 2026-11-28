@@ -154,7 +154,7 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | MIG-04 | Migrar catálogo e conteúdo | Execute | Done |
 | MIG-05 | Migrar catálogo e conteúdo | Execute | Done |
 | MIG-06 | Migrar catálogo e conteúdo | Execute | Done |
-| MIG-07 | Migrar catálogo e conteúdo | Specify | Pending |
+| MIG-07 | Migrar catálogo e conteúdo | Execute | Done |
 | WEB-01 | Explorar e editar a vitrine | Execute | In Progress |
 | WEB-02 | Explorar e editar a vitrine | Execute | In Progress |
 | WEB-03 | Explorar e editar a vitrine | Specify | Pending |
