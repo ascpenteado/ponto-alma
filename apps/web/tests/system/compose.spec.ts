@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -1388,4 +1389,79 @@ test("[CHK-02] [CHK-03] [CHK-04] altera o destino, seleciona entrega e exclui re
   } finally {
     wooEval("WC_Shipping_Zones::delete_zone(" + zone + ");");
   }
+});
+
+const privateCheckout = "http://127.0.0.1:" + wordpressPort + "/wp-json/ponto-alma/v1/checkout";
+const checkoutSecret = process.env.PONTO_ALMA_CHECKOUT_SECRET ?? "local-checkout-secret-synthetic";
+
+test("[CHK-07] [CHK-10] reserva um pedido concorrente e recupera o recibo da resposta perdida", async ({ request }) => {
+  await fillCart(request);
+  const attempt = randomUUID();
+  const { email, ...shipping } = { ...visitor, email: attempt + "@example.test" };
+  const review = await request.post(site + "/api/checkout/entrega", {
+    headers: { Origin: site }, data: { address: { ...shipping, email } },
+  });
+  expect(review.status()).toBe(200);
+  const { cookies } = await request.storageState();
+  const session = cookies.find(({ name }) => name === "ponto_alma_session")!.value;
+  const token = cookies.find(({ name }) => name === "ponto_alma_cart")!.value;
+  const headers = {
+    "X-Ponto-Alma-Checkout-Secret": checkoutSecret,
+    "X-Ponto-Alma-Session": session,
+    "Cart-Token": token,
+    "Content-Type": "application/json",
+  };
+  const checkout = {
+    billing_address: { ...shipping, email },
+    shipping_address: shipping,
+    payment_method: "bacs",
+    expected_total: "14500",
+  };
+  const submit = (key: string) => fetch(privateCheckout, {
+    method: "POST", headers, body: JSON.stringify({ attempt: key, checkout }),
+  });
+
+  const [discarded, duplicate] = await Promise.all([
+    submit(attempt).then(async (response) => {
+      await response.body?.cancel();
+      return response.status;
+    }),
+    submit(attempt),
+  ]);
+  expect([200, 202]).toContain(discarded);
+  expect([200, 202]).toContain(duplicate.status);
+  const second = await duplicate.json();
+  expect(second.receipt).toMatch(/^[0-9a-f]{32}$/);
+
+  const attemptUrl = privateCheckout + "?attempt=" + attempt;
+  const receiptUrl = privateCheckout + "?receipt=" + second.receipt;
+  const status = async (url: string, cartToken = "") => {
+    const response = await fetch(url, { headers: { ...headers, "Cart-Token": cartToken } });
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    return { status: response.status, data: await response.json() };
+  };
+  const expectedOrder = { state: "accepted", receipt: second.receipt, number: expect.stringMatching(/^\d+$/), status: "on-hold" };
+  await expect.poll(async () => (await status(attemptUrl)).data).toEqual(expectedOrder);
+  expect(await status(receiptUrl)).toEqual({ status: 200, data: expectedOrder });
+  const replay = await submit(attempt);
+  expect(replay.status).toBe(200);
+  expect(await replay.json()).toEqual(expectedOrder);
+  const otherAttempt = randomUUID();
+  const otherTab = await submit(otherAttempt);
+  expect(otherTab.status).toBe(200);
+  expect(await otherTab.json()).toEqual(expectedOrder);
+  expect(await status(privateCheckout + "?attempt=" + otherAttempt, token)).toEqual({ status: 200, data: expectedOrder });
+  const { number } = (await status(receiptUrl)).data;
+  const orders = JSON.parse(wooEval(
+    "$orders = wc_get_orders(['billing_email' => '" + email + "', 'limit' => -1]); "
+    + "echo wp_json_encode(array_map(fn($order) => $order->get_order_number(), $orders));",
+  ));
+  expect(orders).toEqual([number]);
+
+  const stranger = await fetch(receiptUrl, {
+    headers: { ...headers, "X-Ponto-Alma-Session": randomUUID() },
+  });
+  expect(stranger.status).toBe(404);
+  expect(await stranger.json()).toEqual({ state: "missing" });
+  expect((await fetch(receiptUrl, { headers: { ...headers, "X-Ponto-Alma-Checkout-Secret": "" } })).status).toBe(401);
 });

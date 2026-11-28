@@ -34,6 +34,7 @@ services:
       WORDPRESS_SITE_URL: ${WORDPRESS_SITE_URL:-http://localhost:${WORDPRESS_PORT:-8081}}
       EDITORIAL_REVALIDATE_URL: ${EDITORIAL_REVALIDATE_URL:-http://web:3000/api/revalidate}
       EDITORIAL_REVALIDATE_TOKEN: ${EDITORIAL_REVALIDATE_TOKEN:-local-editorial-revalidate-token}
+      PONTO_ALMA_CHECKOUT_SECRET: ${PONTO_ALMA_CHECKOUT_SECRET:-local-checkout-secret-synthetic}
     volumes:
       - wordpress_app:/var/www/html
       - wordpress_uploads:/var/www/html/wp-content/uploads

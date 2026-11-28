@@ -451,8 +451,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Integração [CHK-07] disputa duas submissões e perde a primeira resposta, observando um pedido e o mesmo recibo.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Integração [CHK-07] disputa duas submissões e perde a primeira resposta, observando um pedido e o mesmo recibo.
+- [x] Gate Full passou com Playwright 17/17, Vitest 18/18, tipos, lint, PHP lint e Compose.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
