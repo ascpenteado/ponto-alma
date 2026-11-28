@@ -1,4 +1,4 @@
-import { getPublicCatalog, type CatalogWork } from "@/catalog/query";
+import { getPublicCatalog, type CatalogWork } from "../catalog/query";
 
 type WordPressIndex = {
   page_on_front?: number | string;
@@ -32,6 +32,7 @@ export async function getEditorialHome(fetcher: typeof fetch = fetch): Promise<E
   indexUrl.searchParams.set("_fields", "page_on_front,show_on_front");
   const indexResponse = await fetcher(indexUrl, {
     cache: "force-cache",
+    redirect: "manual",
     next: { revalidate: 300, tags: ["editorial-home"] },
   });
 
@@ -49,6 +50,7 @@ export async function getEditorialHome(fetcher: typeof fetch = fetch): Promise<E
   pageUrl.searchParams.set("_fields", "content,meta");
   const pageResponse = await fetcher(pageUrl, {
     cache: "force-cache",
+    redirect: "manual",
     next: { revalidate: 300, tags: ["editorial-home"] },
   });
 
