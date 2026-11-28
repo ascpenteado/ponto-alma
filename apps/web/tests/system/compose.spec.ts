@@ -1134,3 +1134,86 @@ test("[CART-03] [CART-04] recupera a sacola após recarregar e isola sessões do
     await Promise.all([firstContext.close(), secondContext.close()]);
   }
 });
+
+test("[CART-01] [CART-02] [CART-07] a API aplica ações no Woo e preserva a última seleção em caso de rejeição", async ({ request }) => {
+  const origin = "http://localhost:3000";
+  const url = origin + "/api/sacola";
+  const result = compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", String.raw`echo wp_json_encode([
+    'simple' => wc_get_product_id_by_sku('PA-LOCAL-FIXTURE-001'),
+    'sale' => wc_get_product_id_by_sku('PA-T11-SALE'),
+    'quote' => wc_get_product_id_by_sku('PA-T11-QUOTE'),
+    'outOfStock' => wc_get_product_id_by_sku('PA-T11-OUT'),
+    'unapproved' => wc_get_product_id_by_sku('SYNTH-T5-002'),
+  ]);`);
+  const ids = JSON.parse(result.trim().split(/\r?\n/).at(-1) ?? "{}");
+  expect(Object.values(ids)).toHaveLength(5);
+  for (const id of Object.values(ids)) expect(id).toBeGreaterThan(0);
+
+  const mutate = (data: object) => request.post(url, { headers: { Origin: origin }, data });
+
+  const foreign = await request.post(url, {
+    headers: { Origin: "http://localhost:8081" },
+    data: { action: "add", variantId: ids.sale, quantity: 1 },
+  });
+  expect(foreign.status()).toBe(403);
+  expect(foreign.headers()["cache-control"]).toContain("no-store");
+  expect(foreign.headers()["set-cookie"]).toBeUndefined();
+  const missingOrigin = await request.post(url, { data: { action: "add", variantId: ids.sale, quantity: 1 } });
+  expect(missingOrigin.status()).toBe(403);
+
+  const malformed = await request.post(url, {
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    data: "{",
+  });
+  expect(malformed.status()).toBe(400);
+  expect((await mutate({ action: "add", variantId: ids.sale, quantity: -1 })).status()).toBe(400);
+  expect((await mutate({ action: "update", key: "", quantity: "2" })).status()).toBe(400);
+  expect((await mutate({ action: "clear" })).status()).toBe(400);
+
+  // The first purchase can initialise a Woo session, even if the visitor never opened /sacola.
+  const add = await mutate({ action: "add", variantId: ids.sale, quantity: 1 });
+  expect(add.status()).toBe(200);
+  expect(add.headers()["cache-control"]).toContain("no-store");
+  expect(add.headers()["cart-token"]).toBeUndefined();
+  const added = await add.json();
+  expect(added.items).toEqual([expect.objectContaining({
+    id: ids.sale,
+    sku: "PA-T11-SALE",
+    quantity: 1,
+    variation: [expect.objectContaining({ value: "40 x 60 cm" })],
+    quantityLimits: { minimum: 1, maximum: 5, multipleOf: 1, editable: true },
+    total: "12000",
+  })]);
+  expect(added.totals).toMatchObject({ subtotal: "12000", currency: "BRL", minorUnit: 2 });
+
+  const key = added.items[0].key;
+  const update = await mutate({ action: "update", key, quantity: 2 });
+  expect(update.status()).toBe(200);
+  const updated = await update.json();
+  expect(updated.items).toEqual([expect.objectContaining({ key, id: ids.sale, quantity: 2, total: "24000" })]);
+  expect(updated.totals.subtotal).toBe("24000");
+
+  const rejectedUpdate = await mutate({ action: "update", key, quantity: 6 });
+  expect(rejectedUpdate.status()).toBe(400);
+  expect(await rejectedUpdate.json()).toEqual({
+    message: expect.stringContaining("limites de quantidade"),
+  });
+  for (const [id, reason] of [
+    [ids.quote, "disponível para compra"],
+    [ids.simple, "disponível para compra"],
+    [ids.unapproved, "disponível para compra"],
+    [ids.outOfStock, "estoque"],
+  ]) {
+    const rejected = await mutate({ action: "add", variantId: id, quantity: 1 });
+    expect(rejected.status()).toBe(400);
+    expect(await rejected.json()).toEqual({ message: expect.stringContaining(reason) });
+  }
+  const persisted = await request.get(url);
+  expect(await persisted.json()).toEqual(updated);
+
+  const remove = await mutate({ action: "remove", key });
+  expect(remove.status()).toBe(200);
+  const removed = await remove.json();
+  expect(removed.items).toEqual([]);
+  expect(removed.totals).toMatchObject({ subtotal: "0", total: "0" });
+});

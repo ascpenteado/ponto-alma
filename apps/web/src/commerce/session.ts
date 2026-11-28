@@ -34,6 +34,15 @@ export function cartToken(request: NextRequest) {
   return request.cookies.get(tokenCookie)?.value;
 }
 
+export function cartOrigin(request: NextRequest) {
+  const siteUrl = process.env.PUBLIC_SITE_URL;
+  if (siteUrl) return new URL(siteUrl).origin;
+
+  const protocol = request.headers.get("x-forwarded-proto") === "https" ? "https:" : request.nextUrl.protocol;
+  const host = request.headers.get("host") ?? request.nextUrl.host;
+  return new URL(protocol + "//" + host).origin;
+}
+
 export function requestWooCart(path: string, token?: string, body?: object) {
   const base = process.env.WORDPRESS_INTERNAL_URL ?? "http://wordpress";
   const headers = new Headers({ Accept: "application/json" });
@@ -79,15 +88,17 @@ export async function cartResponse(request: NextRequest, upstream: Response, pri
   const token = upstream.headers.get("Cart-Token") ?? priorToken;
   if (!token) throw new Error("WooCommerce did not return a cart token.");
 
+  return withCartSession(request, cartJson(presentCart(await upstream.json() as WooCart)), token);
+}
+
+export function withCartSession(request: NextRequest, response: NextResponse, token: string) {
   const cookies = {
     httpOnly: true,
     sameSite: "lax",
-    secure: request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https",
+    secure: cartOrigin(request).startsWith("https:"),
     path: "/",
   } as const;
 
-  const cart = presentCart(await upstream.json() as WooCart);
-  const response = cartJson(cart);
   if (token !== cartToken(request)) response.cookies.set(tokenCookie, token, cookies);
   if (!cartToken(request) || !request.cookies.get(sessionCookie)) {
     response.cookies.set(sessionCookie, randomUUID(), cookies);

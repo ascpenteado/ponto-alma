@@ -172,3 +172,20 @@ export async function getPublicVariantsForWork(workId: number, fetcher: typeof f
   }
   return variants;
 }
+
+export async function isPublicCartVariant(id: number): Promise<boolean> {
+  const url = new URL("/wp-json/wc/store/v1/products/" + id, wordpressUrl());
+  const response = await fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000) });
+  if (response.status === 404) return false;
+  if (!response.ok) throw new Error("Public variant request failed with HTTP " + response.status + ".");
+
+  const variant = await response.json() as StoreVariation;
+  const parent = Number(variant.parent);
+  if (variant.type !== "variation" || Number(variant.id) !== id
+    || variant.is_password_protected || !Number.isSafeInteger(parent) || parent < 1) return false;
+
+  const works = await getPublicCatalog({ includeIds: [parent] }, (resource, init) =>
+    fetch(resource, { ...init, redirect: "error", signal: AbortSignal.timeout(10000) }),
+  );
+  return works.some((work) => work.id === parent && work.variants.some((option) => option.id === id));
+}

@@ -385,8 +385,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Integração [CART-01], [CART-02] e [CART-07] verifica alterações permitidas e uma rejeição sem perda de itens.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Integração [CART-01], [CART-02] e [CART-07] verifica origem, formato da entrada, alterações permitidas e rejeições de compra e quantidade sem perda de itens.
+- [x] Gate Full aprovado. Vitest 15/15, Playwright 14/14, verificação de tipos e lint.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full

@@ -163,13 +163,13 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | WEB-06 | Explorar e editar a vitrine | Execute | Done |
 | WEB-07 | Explorar e editar a vitrine | Specify | Pending |
 | WEB-08 | Explorar e editar a vitrine | Specify | Pending |
-| CART-01 | Selecionar variantes e manter a sacola | Specify | Pending |
-| CART-02 | Selecionar variantes e manter a sacola | Specify | Pending |
+| CART-01 | Selecionar variantes e manter a sacola | Execute | In Progress |
+| CART-02 | Selecionar variantes e manter a sacola | Execute | In Progress |
 | CART-03 | Selecionar variantes e manter a sacola | Execute | Done |
 | CART-04 | Selecionar variantes e manter a sacola | Execute | Done |
 | CART-05 | Selecionar variantes e manter a sacola | Execute | Done |
 | CART-06 | Selecionar variantes e manter a sacola | Execute | Done |
-| CART-07 | Selecionar variantes e manter a sacola | Specify | Pending |
+| CART-07 | Selecionar variantes e manter a sacola | Execute | In Progress |
 | CHK-01 | Fechar o pedido no site público | Specify | Pending |
 | CHK-02 | Fechar o pedido no site público | Specify | Pending |
 | CHK-03 | Fechar o pedido no site público | Specify | Pending |

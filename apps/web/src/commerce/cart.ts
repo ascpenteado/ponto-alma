@@ -18,3 +18,8 @@ export type Cart = {
   items: CartItem[];
   totals: { currency: string; minorUnit: number; subtotal: string; total: string };
 };
+
+export type CartAction =
+  | { action: "add"; variantId: number; quantity: number }
+  | { action: "update"; key: string; quantity: number }
+  | { action: "remove"; key: string };
