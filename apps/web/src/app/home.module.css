@@ -32,7 +32,10 @@
 .editorial h1 {
   max-width: 11ch;
   margin: 1rem 0 1.25rem;
-  font: 500 clamp(2.8rem, 6.7vw, 6.4rem)/.92 var(--font-display);
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6.7vw, 6.4rem);
+  font-weight: 500;
+  line-height: .92;
   letter-spacing: -.065em;
 }
 .intro {
@@ -86,7 +89,9 @@
 }
 .artworkFallback {
   color: #8c887c;
-  font: italic 1.7rem var(--font-display);
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
 }
 .caption {
   display: flex;
@@ -110,7 +115,10 @@
 }
 .sectionHeading h2 {
   margin: .35rem 0 0;
-  font: 500 clamp(2rem, 4vw, 3.5rem)/1 var(--font-display);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1;
   letter-spacing: -.05em;
 }
 .grid {
@@ -142,7 +150,10 @@
 }
 .cardTitle {
   margin-top: .25rem;
-  font: 500 clamp(1.15rem, 2vw, 1.65rem)/1.1 var(--font-display);
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.65rem);
+  font-weight: 500;
+  line-height: 1.1;
 }
 .cardAuthor {
   color: #57584f;

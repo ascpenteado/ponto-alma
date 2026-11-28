@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { getEditorialHome } from "@/editorial/home";
+import { EditorialMotion } from "@/editorial/motion";
 import { SiteFooter, SiteHeader } from "@/ui/site-chrome";
 import styles from "./home.module.css";
 
@@ -12,12 +13,13 @@ export default async function HomePage() {
   const intro = home.intro || "Obras selecionadas em fotografia e caricatura.";
 
   return (
-    <>
+    <EditorialMotion>
       <SiteHeader current="home" />
       <main className={styles.main}>
         <section
           className={featured ? styles.hero : styles.heroCompact}
           aria-labelledby="home-title"
+          data-editorial-motion
         >
           <div className={styles.editorial}>
             <p className={styles.eyebrow}>Galeria de fotografia e caricatura</p>
@@ -64,7 +66,7 @@ export default async function HomePage() {
         </section>
 
         {home.highlightWorks.length > 0 && (
-          <section className={styles.highlights} aria-labelledby="highlights-title">
+          <section className={styles.highlights} aria-labelledby="highlights-title" data-editorial-motion>
             <div className={styles.sectionHeading}>
               <p className={styles.eyebrow}>Seleção da galeria</p>
               <h2 id="highlights-title">Em destaque</h2>
@@ -107,6 +109,6 @@ export default async function HomePage() {
         )}
       </main>
       <SiteFooter />
-    </>
+    </EditorialMotion>
   );
 }

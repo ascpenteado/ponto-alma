@@ -351,8 +351,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E [WEB-07] alterna a preferência e verifica que os controles e o conteúdo continuam utilizáveis.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E [WEB-07]/[WEB-08] observa animação GSAP sob preferência normal, alterna para movimento reduzido, confirma conteúdo visível e ativa a loja por Tab e Enter.
+- [x] Gate Full passa para o escopo da tarefa: Vitest 15/15, Playwright 12/12, typecheck, lint, PHP lint e Compose aprovados.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full

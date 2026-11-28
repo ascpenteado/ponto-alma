@@ -912,6 +912,7 @@ update_option('page_on_front', $pageId);
 update_post_meta($pageId, 'pa_home_intro', 'Texto editorial da exposição de teste.');
 update_post_meta($pageId, 'pa_home_featured_work_id', $works[0]);
 update_post_meta($pageId, 'pa_home_highlight_work_ids', [$works[1], $works[0], $works[1]]);
+ponto_alma_schedule_home_revalidation($pageId);
 echo wp_json_encode(['pageId' => $pageId, 'works' => $works, 'imageId' => $imageId]);
 `;
   const output = compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", setup);
@@ -925,6 +926,12 @@ echo wp_json_encode(['pageId' => $pageId, 'works' => $works, 'imageId' => $image
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
     await expect(page.getByRole("heading", { name: "Abertura da mostra fixture sintética" })).toBeVisible();
     await expect(page.getByText("Texto editorial da exposição de teste.")).toBeVisible();
+    if (viewport.width >= 720) {
+      const headingSize = await page.getByRole("heading", { level: 1 }).evaluate(
+        (heading) => Number.parseFloat(getComputedStyle(heading).fontSize),
+      );
+      expect(headingSize).toBeGreaterThan(40);
+    }
 
     const storeLink = page.getByRole("link", { name: "Explorar obras" });
     await expect(storeLink).toBeVisible();
@@ -1022,4 +1029,57 @@ echo wp_json_encode([
     const response = await fetchWithRetry(homeUrl);
     return response.text();
   }).toContain("Texto publicado pela REST e revalidado.");
+});
+
+
+test("[WEB-07][WEB-08] home respeita movimento reduzido e mantém CTA utilizável", async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver((changes) => {
+      for (const change of changes) {
+        const target = change.target as HTMLElement;
+        if (target.matches?.("[data-editorial-motion]") && target.style.transform) {
+          document.documentElement.dataset.gsapMotionStarted = "true";
+        }
+      }
+    });
+    observer.observe(document, { attributes: true, attributeFilter: ["style"], subtree: true });
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("http://localhost:3000/");
+
+  const hero = page.locator("main > section").first();
+  const title = page.getByRole("heading", { level: 1 });
+  const storeLink = page.getByRole("link", { name: "Explorar obras" });
+  await expect(title).toBeVisible();
+  await expect(storeLink).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-gsap-motion-started", "true");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => hero.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return style.opacity === "1" && style.transform === "none";
+  })).toBe(true);
+  await expect(title).toBeVisible();
+  await expect(storeLink).toBeVisible();
+
+  let focusedLabel = "";
+  for (let tab = 0; tab < 12 && focusedLabel !== "Explorar obras"; tab += 1) {
+    await page.keyboard.press("Tab");
+    focusedLabel = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? "");
+  }
+  expect(focusedLabel).toBe("Explorar obras");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("http://localhost:3000/loja");
+  await expect(page.getByRole("heading", { name: "Obras para viver com arte." })).toBeVisible();
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("http://localhost:3000/");
+  await expect(title).toBeVisible();
+  await expect(storeLink).toBeVisible();
+  await expect.poll(() => hero.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return style.opacity === "1" && style.transform === "none";
+  })).toBe(true);
+  await storeLink.click();
+  await expect(page).toHaveURL("http://localhost:3000/loja");
 });
