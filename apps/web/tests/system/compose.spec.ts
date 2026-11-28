@@ -5,12 +5,15 @@ import { expect, test } from "@playwright/test";
 
 const root = resolve(process.cwd(), "../..");
 const wordpressPort = process.env.WORDPRESS_PORT ?? "8081";
-const composeProject = process.env.PONTO_ALMA_TEST_PROJECT ?? "ponto-alma-test-t5";
-const fetchWithRetry = async (url: string) => {
+const composeProject = process.env.PONTO_ALMA_TEST_PROJECT ?? "ponto-alma-test-integration";
+if (!/^ponto-alma-test-[a-z0-9-]+$/i.test(composeProject)) {
+  throw new Error("PONTO_ALMA_TEST_PROJECT must use the isolated ponto-alma-test- prefix.");
+}
+const fetchWithRetry = async (url: string, init?: RequestInit) => {
   let lastError: unknown;
   for (let attempt = 0; attempt < 10; attempt++) {
     try {
-      return await fetch(url);
+      return await fetch(url, init);
     } catch (error) {
       lastError = error;
       await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
@@ -400,5 +403,88 @@ echo wp_json_encode(['mixed' => $mixed->get_slug(), 'consultation' => $consultat
       expect(Object.keys(variant).sort()).toEqual(["attributes", "commercial_mode", "id"]);
       expect(variant).not.toHaveProperty("price");
     }
+  }
+});
+
+
+test("[CART-05] rejeita pela Store API variantes sob consulta e sem preço aprovado", async () => {
+  const setup = String.raw`$workId = get_posts([
+  'post_type' => 'product',
+  'post_status' => 'publish',
+  'numberposts' => 1,
+  'fields' => 'ids',
+  'meta_key' => '_ponto_alma_source_work_key',
+  'meta_value' => 'work-synthetic-t5-a',
+])[0];
+$product = wc_get_product($workId);
+$variants = [];
+foreach ($product->get_children() as $variantId) {
+  $variant = wc_get_product($variantId);
+  if ($variant->get_sku() === 'SYNTH-T5-001') {
+    $variant->update_meta_data('_ponto_alma_commercial_mode', 'consulta');
+    $variant->update_meta_data('_ponto_alma_price_approved', 'no');
+    $variant->set_regular_price('');
+    $variant->set_price('');
+  } else {
+    $variant->update_meta_data('_ponto_alma_commercial_mode', 'venda');
+    $variant->update_meta_data('_ponto_alma_price_approved', 'no');
+  }
+  $variant->set_status('publish');
+  $variant->save();
+  $variants[$variant->get_sku()] = ['id' => $variantId, 'attributes' => $variant->get_attributes()];
+}
+$reviewId = wc_get_product_id_by_sku('SYNTH-T6-REVIEW');
+$review = wc_get_product($reviewId);
+$review->set_status('publish');
+$review->update_meta_data('_ponto_alma_commercial_mode', 'venda');
+$review->update_meta_data('_ponto_alma_price_approved', 'yes');
+$review->set_regular_price('50.00');
+$review->set_price('50.00');
+$review->set_manage_stock(true);
+$review->set_stock_quantity(0);
+$review->set_stock_status('outofstock');
+$review->save();
+$variants['SYNTH-T6-REVIEW'] = ['id' => $reviewId, 'attributes' => $review->get_attributes()];
+$baselineId = wc_get_product_id_by_sku('PA-LOCAL-FIXTURE-001');
+echo wp_json_encode(['productId' => $workId, 'baselineId' => $baselineId, 'variants' => $variants]);`;
+  const setupOutput = compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", setup);
+  const fixture = JSON.parse(setupOutput.trim().split(/\r?\n/).at(-1) ?? "{}");
+
+  const initialResponse = await fetchWithRetry(`http://127.0.0.1:${wordpressPort}/wp-json/wc/store/v1/cart`);
+  expect(initialResponse.status).toBe(200);
+  const cartToken = initialResponse.headers.get("Cart-Token");
+  expect(cartToken).toBeTruthy();
+  const initialCart = await initialResponse.json();
+  expect(initialCart.items).toEqual([]);
+
+  const acceptedResponse = await fetchWithRetry(`http://127.0.0.1:${wordpressPort}/wp-json/wc/store/v1/cart/add-item`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Cart-Token": cartToken! },
+    body: JSON.stringify({ id: fixture.baselineId, quantity: 1 }),
+  });
+  expect(acceptedResponse.status).toBe(201);
+  const acceptedCart = await acceptedResponse.json();
+  expect(acceptedCart.items).toHaveLength(1);
+  expect(acceptedCart.items[0]).toMatchObject({ id: fixture.baselineId, quantity: 1, sku: "PA-LOCAL-FIXTURE-001" });
+
+  for (const [sku, expectedCode] of [["SYNTH-T5-001", "woocommerce_rest_product_not_purchasable"], ["SYNTH-T5-002", "woocommerce_rest_product_not_purchasable"], ["SYNTH-T6-REVIEW", "woocommerce_rest_product_out_of_stock"]] as const) {
+    const variant = fixture.variants[sku];
+    const attributes = Object.entries(variant.attributes).map(([attribute, value]) => ({ attribute, value }));
+    const response = await fetchWithRetry(`http://127.0.0.1:${wordpressPort}/wp-json/wc/store/v1/cart/add-item`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Cart-Token": cartToken! },
+      body: JSON.stringify({ id: fixture.productId, quantity: 1, variation: attributes }),
+    });
+    expect(response.status).toBe(400);
+    const error = await response.json();
+    expect(error.code).toBe(expectedCode);
+
+    const cartResponse = await fetchWithRetry(`http://127.0.0.1:${wordpressPort}/wp-json/wc/store/v1/cart`, {
+      headers: { "Cart-Token": cartToken! },
+    });
+    expect(cartResponse.status).toBe(200);
+    const cart = await cartResponse.json();
+    expect(cart.items).toHaveLength(1);
+    expect(cart.items[0]).toMatchObject({ id: fixture.baselineId, quantity: 1, sku: "PA-LOCAL-FIXTURE-001" });
   }
 });
