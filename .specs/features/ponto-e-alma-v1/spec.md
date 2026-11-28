@@ -148,12 +148,12 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| MIG-01 | Migrar catálogo e conteúdo | Specify | Pending |
-| MIG-02 | Migrar catálogo e conteúdo | Specify | Pending |
-| MIG-03 | Migrar catálogo e conteúdo | Specify | Pending |
+| MIG-01 | Migrar catálogo e conteúdo | Execute | Done |
+| MIG-02 | Migrar catálogo e conteúdo | Execute | Done |
+| MIG-03 | Migrar catálogo e conteúdo | Execute | Done |
 | MIG-04 | Migrar catálogo e conteúdo | Execute | Done |
-| MIG-05 | Migrar catálogo e conteúdo | Specify | Pending |
-| MIG-06 | Migrar catálogo e conteúdo | Specify | Pending |
+| MIG-05 | Migrar catálogo e conteúdo | Execute | Done |
+| MIG-06 | Migrar catálogo e conteúdo | Execute | Done |
 | MIG-07 | Migrar catálogo e conteúdo | Specify | Pending |
 | WEB-01 | Explorar e editar a vitrine | Specify | Pending |
 | WEB-02 | Explorar e editar a vitrine | Specify | Pending |

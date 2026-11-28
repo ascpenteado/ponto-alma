@@ -189,8 +189,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Integração [MIG-01], [MIG-02], [MIG-03], [MIG-05] e [MIG-06] importa o piloto 2× e compara IDs, variantes, URLs e imagem publicada.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Integração [MIG-01], [MIG-02], [MIG-03], [MIG-05] e [MIG-06] importa o piloto 2× e compara IDs, variantes, URLs e imagem publicada; também rejeita paths fora da raiz autorizada e checksum divergente.
+- [x] Gate Full passa para o escopo da tarefa. Playwright 3/3; Vitest 8/8; Build, typecheck e lint aprovados.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
@@ -693,5 +693,5 @@ Proof: walk - Conferir catálogo e regras aprovados, evidência de um pedido por
 ## Handoff
 
 **Settled mid-build**: nenhuma decisão de execução ainda.
-**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1.
+**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retoma T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada.
 **Walked**: aguardando implementação e ambientes autorizados.

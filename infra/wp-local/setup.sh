@@ -24,5 +24,5 @@ else
 fi
 
 wp --allow-root rewrite structure '/%postname%/' --hard
-wp --allow-root eval-file /workspace/wp-local/configure.php
-chown -R www-data:www-data wp-content
+wp --allow-root eval-file /workspace/infra/wp-local/configure.php
+chown -R www-data:www-data wp-content/uploads wp-content/plugins
