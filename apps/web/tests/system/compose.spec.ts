@@ -1336,3 +1336,56 @@ test("[CART-01] [CART-02] [CART-03] [CART-04] [CART-07] [WEB-08] ficha e sacola 
   await expect(page.getByRole("link", { name: "Explorar a loja" })).toHaveAttribute("href", "/loja");
   await expect(page.getByRole("link", { name: "Continuar para o checkout" })).toHaveCount(0);
 });
+
+const site = "http://localhost:3000";
+const visitor = {
+  first_name: "Maria", last_name: "Exemplo", email: "maria@example.test",
+  address_1: "Rua Fictícia, 10", address_2: "", city: "São Paulo",
+  state: "SP", postcode: "01001-000", country: "BR",
+};
+function wooEval(php: string) {
+  return compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", php).trim();
+}
+async function fillCart(request: import("@playwright/test").APIRequestContext) {
+  const variantId = Number(wooEval("echo wc_get_product_id_by_sku('PA-T11-SALE');"));
+  const response = await request.post(site + "/api/sacola", {
+    headers: { Origin: site }, data: { action: "add", variantId, quantity: 1 },
+  });
+  expect(response.status()).toBe(200);
+}
+test("[CHK-02] [CHK-03] [CHK-04] altera o destino, seleciona entrega e exclui retirada", async ({ request }) => {
+  await fillCart(request);
+  const zone = Number(wooEval(`
+    $zone = new WC_Shipping_Zone();
+    $zone->set_zone_name('CEP sem entrega - T19');
+    $zone->set_zone_order(0);
+    $zone->add_location('BR', 'country');
+    $zone->add_location('99999000', 'postcode');
+    $zone->save();
+    $zone->add_shipping_method('local_pickup');
+    echo $zone->get_id();
+  `));
+  expect(zone).toBeGreaterThan(0);
+  const post = (data: object) => request.post(site + "/api/checkout/entrega", { headers: { Origin: site }, data });
+  try {
+    const quote = await post({ address: visitor });
+    expect(quote.status()).toBe(200);
+    expect(quote.headers()["cache-control"]).toContain("no-store");
+    const review = await quote.json();
+    expect(review).toMatchObject({ currency: "BRL", total: "14500", packages: [{
+      id: 0, rates: [{ id: expect.stringMatching(/^flat_rate:/), name: "Frete fixo Brasil – teste", price: "2500" }],
+    }] });
+    const selection = { packageId: 0, rateId: review.packages[0].rates[0].id };
+    expect(await (await post({ selection })).json()).toMatchObject({ packages: [{ rates: [{ selected: true }] }] });
+    expect((await post({ selection: { packageId: 0, rateId: "local_pickup:1" } })).status()).toBe(422);
+    const uncovered = await post({ address: { ...visitor, postcode: "99999-000" } });
+    expect(uncovered.status()).toBe(422);
+    expect(await uncovered.json()).toMatchObject({ message: expect.stringMatching(/entrega/i) });
+    const foreign = await post({ address: { ...visitor, country: "AR" } });
+    expect(foreign.status()).toBe(422);
+    expect(await foreign.json()).toMatchObject({ message: expect.stringContaining("Brasil") });
+    expect((await post({ address: visitor })).status()).toBe(200);
+  } finally {
+    wooEval("WC_Shipping_Zones::delete_zone(" + zone + ");");
+  }
+});
