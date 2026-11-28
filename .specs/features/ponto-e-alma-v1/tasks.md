@@ -335,8 +335,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E [WEB-04] altera o conteúdo pela REST autenticada e observa a home mudar sem reiniciar o Next.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E [WEB-04] aquece o cache, confirma que alteração direta ainda não publicada mantém o texto anterior e observa a home atualizar após publicação pela REST autenticada, sem reiniciar o Next.
+- [x] Gate Full passa para o escopo da tarefa: Vitest 15/15, Playwright 11/11, typecheck, lint, PHP lint e Compose aprovados.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full

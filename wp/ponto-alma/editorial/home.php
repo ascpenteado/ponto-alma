@@ -9,6 +9,58 @@ function ponto_alma_home_meta_can_edit($allowed, $metaKey, $postId)
     return $postId && current_user_can('edit_post', $postId);
 }
 
+function ponto_alma_schedule_home_revalidation($pageId = 0)
+{
+    static $scheduled = false;
+
+    $frontPageId = (int) get_option('page_on_front');
+    if ($pageId && (int) $pageId !== $frontPageId) {
+        return;
+    }
+    if ($scheduled) {
+        return;
+    }
+
+    $scheduled = true;
+    add_action('shutdown', static function () {
+        $token = getenv('EDITORIAL_REVALIDATE_TOKEN');
+        $url = getenv('EDITORIAL_REVALIDATE_URL');
+        if (!$token || !$url) {
+            return;
+        }
+
+        $response = wp_remote_post($url, [
+            'timeout' => 3,
+            'redirection' => 0,
+            'headers' => [
+                'Authorization' => 'Bearer ' . $token,
+                'Content-Type' => 'application/json',
+            ],
+        ]);
+        if (is_wp_error($response)) {
+            error_log('Ponto Alma editorial revalidation failed.');
+            return;
+        }
+
+        $status = (int) wp_remote_retrieve_response_code($response);
+        if ($status < 200 || $status >= 300) {
+            error_log('Ponto Alma editorial revalidation failed with HTTP ' . $status . '.');
+        }
+    }, 99);
+}
+
+add_action('rest_after_insert_page', static function ($page) {
+    ponto_alma_schedule_home_revalidation($page->ID);
+}, 10, 1);
+
+add_action('update_option_page_on_front', static function () {
+    ponto_alma_schedule_home_revalidation();
+});
+
+add_action('update_option_show_on_front', static function () {
+    ponto_alma_schedule_home_revalidation();
+});
+
 function ponto_alma_is_public_work($workId)
 {
     if (!is_numeric($workId) || (int) $workId < 1) {
@@ -166,4 +218,5 @@ add_action('save_post_page', static function ($pageId) {
     update_post_meta($pageId, 'pa_home_intro', $intro);
     update_post_meta($pageId, 'pa_home_featured_work_id', $featuredId);
     update_post_meta($pageId, 'pa_home_highlight_work_ids', $highlightIds);
+    ponto_alma_schedule_home_revalidation($pageId);
 });

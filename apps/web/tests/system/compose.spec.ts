@@ -951,3 +951,75 @@ echo wp_json_encode(['pageId' => $pageId, 'works' => $works, 'imageId' => $image
   await expect(page).toHaveURL("http://localhost:3000/loja/pa-t13-highlight");
   await expect(page.getByRole("heading", { name: "Destaque da mostra fixture sintética" })).toBeVisible();
 });
+
+
+test("[WEB-04] publicação REST invalida a home sem reiniciar Next", async () => {
+  const setup = String.raw`$page = get_page_by_path('home-editorial-fixture-t13', OBJECT, 'page');
+if (!$page) throw new Exception('T13 home fixture is missing.');
+$editor = get_user_by('login', 'local-home-editor');
+if (!$editor) throw new Exception('T8 editor fixture is missing.');
+$pageId = (int) $page->ID;
+update_option('show_on_front', 'page');
+update_option('page_on_front', $pageId);
+update_post_meta($pageId, 'pa_home_intro', 'Texto cacheado antes da publicacao.');
+$publishedId = wc_get_product_id_by_sku('PA-T13-FEATURED');
+update_post_meta($pageId, 'pa_home_featured_work_id', (int) $publishedId);
+ponto_alma_schedule_home_revalidation($pageId);
+wp_set_current_user($editor->ID);
+$expires = time() + HOUR_IN_SECONDS;
+$session = WP_Session_Tokens::get_instance($editor->ID)->create($expires);
+$cookie = wp_generate_auth_cookie($editor->ID, $expires, 'logged_in', $session);
+$_COOKIE[LOGGED_IN_COOKIE] = $cookie;
+echo wp_json_encode([
+  'pageId' => $pageId,
+  'cookieName' => LOGGED_IN_COOKIE,
+  'cookie' => $cookie,
+  'nonce' => wp_create_nonce('wp_rest'),
+]);`;
+  const output = compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", setup);
+  const fixture = JSON.parse(output.trim().split(/\r?\n/).at(-1) ?? "{}");
+  const homeUrl = "http://localhost:3000/";
+
+  const unauthorized = await fetchWithRetry("http://localhost:3000/api/revalidate", {
+    method: "POST",
+  });
+  expect(unauthorized.status).toBe(401);
+
+  const warmed = await fetchWithRetry(homeUrl);
+  expect(warmed.status).toBe(200);
+  expect(await warmed.text()).toContain("Texto cacheado antes da publicacao.");
+
+  compose(
+    "run",
+    "--rm",
+    "--no-deps",
+    "wp-cli",
+    "--allow-root",
+    "eval",
+    String.raw`update_post_meta(${fixture.pageId}, 'pa_home_intro', 'Alteracao direta ainda nao publicada.');`,
+  );
+  const stillCached = await fetchWithRetry(homeUrl);
+  expect(await stillCached.text()).toContain("Texto cacheado antes da publicacao.");
+
+  const headers = {
+    "Content-Type": "application/json",
+    Cookie: `${fixture.cookieName}=${fixture.cookie}`,
+    "X-WP-Nonce": fixture.nonce,
+  };
+  const updated = await fetchWithRetry(
+    `http://127.0.0.1:${wordpressPort}/wp-json/wp/v2/pages/${fixture.pageId}`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ meta: { pa_home_intro: "Texto publicado pela REST e revalidado." } }),
+    },
+  );
+  const revision = await updated.json();
+  expect(updated.status, JSON.stringify(revision)).toBe(200);
+  expect(revision.meta.pa_home_intro).toBe("Texto publicado pela REST e revalidado.");
+
+  await expect.poll(async () => {
+    const response = await fetchWithRetry(homeUrl);
+    return response.text();
+  }).toContain("Texto publicado pela REST e revalidado.");
+});

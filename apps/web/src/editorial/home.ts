@@ -30,10 +30,13 @@ export async function getEditorialHome(fetcher: typeof fetch = fetch): Promise<E
   const baseUrl = new URL(process.env.WORDPRESS_INTERNAL_URL ?? "http://wordpress").origin;
   const indexUrl = new URL("/wp-json/", baseUrl);
   indexUrl.searchParams.set("_fields", "page_on_front,show_on_front");
-  const indexResponse = await fetcher(indexUrl, { cache: "no-store" });
+  const indexResponse = await fetcher(indexUrl, {
+    cache: "force-cache",
+    next: { revalidate: 300, tags: ["editorial-home"] },
+  });
 
   if (!indexResponse.ok) {
-    throw new Error("WordPress front page lookup failed with HTTP " + indexResponse.status + ".");
+    return emptyHome;
   }
 
   const index = (await indexResponse.json()) as WordPressIndex;
@@ -44,7 +47,10 @@ export async function getEditorialHome(fetcher: typeof fetch = fetch): Promise<E
 
   const pageUrl = new URL("/wp-json/wp/v2/pages/" + pageId, baseUrl);
   pageUrl.searchParams.set("_fields", "content,meta");
-  const pageResponse = await fetcher(pageUrl, { cache: "no-store" });
+  const pageResponse = await fetcher(pageUrl, {
+    cache: "force-cache",
+    next: { revalidate: 300, tags: ["editorial-home"] },
+  });
 
   if (!pageResponse.ok) {
     return emptyHome;

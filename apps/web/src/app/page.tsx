@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { getEditorialHome } from "@/editorial/home";
 import { SiteFooter, SiteHeader } from "@/ui/site-chrome";
 import styles from "./home.module.css";
 
 export default async function HomePage() {
+  await connection();
   const home = await getEditorialHome();
   const featured = home.featuredWork;
   const title = featured?.name ?? "Ponto e Alma Galeria";
