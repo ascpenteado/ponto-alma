@@ -173,8 +173,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Vitest [MIG-04] com três conflitos isolados e um registro válido.
-- [ ] Gate Quick passa para o escopo da tarefa.
+- [x] Vitest [MIG-04] com três conflitos isolados e um registro válido.
+- [x] Gate Quick passa para o escopo da tarefa.
 
 **Tests**: unit
 **Gate**: Quick

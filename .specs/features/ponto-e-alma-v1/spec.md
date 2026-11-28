@@ -151,7 +151,7 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | MIG-01 | Migrar catálogo e conteúdo | Specify | Pending |
 | MIG-02 | Migrar catálogo e conteúdo | Specify | Pending |
 | MIG-03 | Migrar catálogo e conteúdo | Specify | Pending |
-| MIG-04 | Migrar catálogo e conteúdo | Specify | Pending |
+| MIG-04 | Migrar catálogo e conteúdo | Execute | Done |
 | MIG-05 | Migrar catálogo e conteúdo | Specify | Pending |
 | MIG-06 | Migrar catálogo e conteúdo | Specify | Pending |
 | MIG-07 | Migrar catálogo e conteúdo | Specify | Pending |

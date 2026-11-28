@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run tests/unit --passWithNoTests",
+    "test:unit": "vitest run tests/unit",
     "test:system": "playwright test"
   },
   "dependencies": {
