@@ -535,8 +535,10 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Prova [OPS-04] registra o procedimento executado e a comparação por identificadores e checksums.
-- [ ] Gate Release passa para o escopo da tarefa.
+- [x] Prova [OPS-04] registra o procedimento executado e a comparação por identificadores e checksums.
+- [x] Gate Release passa para o escopo da tarefa.
+
+**Evidência local**: [OPS-04 em Backup e recuperação](../../../infra/backup/README.md#evidência-ops-04).
 
 **Tests**: configuração e walkthrough com evidência
 **Gate**: Release
