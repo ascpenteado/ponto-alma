@@ -319,3 +319,86 @@ echo wp_json_encode(['works' => $works, 'map' => $map, 'attachmentCount' => coun
   expect(imageResponse.headers.get("content-type")).toContain("image/");
   expect(first.attachmentCount).toBe(1);
 });
+
+
+test("[WEB-06][CART-06] expõe opções públicas de venda e consulta sem preços privados", async () => {
+  const query = String.raw`$workIds = get_posts([
+  'post_type' => 'product',
+  'post_status' => ['publish', 'draft'],
+  'numberposts' => -1,
+  'fields' => 'ids',
+  'meta_key' => '_ponto_alma_source_work_key',
+]);
+$works = [];
+foreach ($workIds as $workId) {
+  $product = wc_get_product($workId);
+  $works[$product->get_meta('_ponto_alma_source_work_key')] = $product;
+}
+$mixed = $works['work-synthetic-t5-a'];
+$consultation = $works['work-synthetic-t5-b'];
+$reviewId = 0;
+foreach ($mixed->get_children() as $variantId) {
+  $variant = wc_get_product($variantId);
+  if ($variant->get_sku() === 'SYNTH-T5-001') {
+    $variant->update_meta_data('_ponto_alma_commercial_mode', 'consulta');
+    $variant->update_meta_data('_ponto_alma_price_approved', 'no');
+    $variant->set_regular_price('');
+    $variant->set_price('');
+    $variant->set_status('publish');
+    $variant->save();
+  }
+  if ($variant->get_sku() === 'SYNTH-T5-002') {
+    $variant->set_status('publish');
+    $variant->save();
+  }
+}
+$reviewId = wc_get_product_id_by_sku('SYNTH-T6-REVIEW');
+$review = $reviewId ? wc_get_product($reviewId) : new WC_Product_Variation();
+$review->set_parent_id($mixed->get_id());
+$review->set_status('draft');
+$review->set_attributes(['formato' => '50 × 70 cm']);
+$review->set_sku('SYNTH-T6-REVIEW');
+$review->update_meta_data('_ponto_alma_source_variant_key', 'variant-synthetic-t6-review');
+$review->update_meta_data('_ponto_alma_commercial_mode', 'consulta');
+$reviewId = $review->save();
+foreach ($consultation->get_children() as $variantId) {
+  $variant = wc_get_product($variantId);
+  $variant->set_status('publish');
+  $variant->update_meta_data('_ponto_alma_commercial_mode', 'consulta');
+  $variant->update_meta_data('_ponto_alma_price_approved', 'no');
+  $variant->set_regular_price('');
+  $variant->set_price('');
+  $variant->save();
+}
+$consultation->set_image_id($mixed->get_image_id());
+$consultation->set_status('publish');
+$consultation->save();
+echo wp_json_encode(['mixed' => $mixed->get_slug(), 'consultation' => $consultation->get_slug(), 'reviewId' => $reviewId]);`;
+  compose("run", "--rm", "--no-deps", "wp-cli", "--allow-root", "eval", query);
+
+  const response = await fetchWithRetry(
+    `http://127.0.0.1:${wordpressPort}/wp-json/wc/store/v1/products?slug=obra-fixture-sintetica-t5-a,obra-fixture-sintetica-t5-b`,
+  );
+  expect(response.status).toBe(200);
+  const products = await response.json();
+  expect(products).toHaveLength(2);
+  const mixed = products.find((product: { slug: string }) => product.slug === "obra-fixture-sintetica-t5-a");
+  const consultation = products.find((product: { slug: string }) => product.slug === "obra-fixture-sintetica-t5-b");
+  expect(mixed.extensions.ponto_e_alma.author).toBe("Autoria sintética T5");
+  expect(mixed.extensions.ponto_e_alma.variants).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ commercial_mode: "consulta", attributes: { formato: "20 × 30 cm" } }),
+      expect.objectContaining({ commercial_mode: "venda", attributes: { formato: "40 × 60 cm" } }),
+    ]),
+  );
+  expect(mixed.extensions.ponto_e_alma.variants).toHaveLength(2);
+  expect(consultation.extensions.ponto_e_alma.variants).toEqual([
+    expect.objectContaining({ commercial_mode: "consulta", attributes: { formato: "30 × 40 cm" } }),
+  ]);
+  for (const product of [mixed, consultation]) {
+    for (const variant of product.extensions.ponto_e_alma.variants) {
+      expect(Object.keys(variant).sort()).toEqual(["attributes", "commercial_mode", "id"]);
+      expect(variant).not.toHaveProperty("price");
+    }
+  }
+});

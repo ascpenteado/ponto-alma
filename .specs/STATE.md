@@ -14,9 +14,9 @@
 ## Handoff
 
 - **Feature**: `.specs/features/ponto-e-alma-v1/`.
-- **Phase / Task**: Execute, T5 concluída; próxima T6.
-- **Completed**: T1 `f9941b3`, T2 `7878403`, T3 `cb3b19b`, T4 `da17534`, correção de tipagem `888a0c3`. T5 `2e81ecb` (importador e provas; Full e Build aprovados).
-- **Verification**: T5 Playwright 3/3 em `ponto-alma-test-resume-3`; Vitest 8/8; build, typecheck e lint aprovados; PHP lint e `git diff --check` aprovados. O Compose agora usa a rota REST compatível com WP não instalado e inicia o Next com pnpm 10.33.2 a partir de `apps/web`.
+- **Phase / Task**: Execute, T6 concluída; próxima T7.
+- **Completed**: T1 `f9941b3`, T2 `7878403`, T3 `cb3b19b`, T4 `da17534`, correção de tipagem `888a0c3`. T5 `e6cc0b6` (importador e provas; Full e Build aprovados).
+- **Verification**: T5 Playwright 3/3 e T6 Playwright 4/4 em `ponto-alma-test-resume-3`; Vitest 8/8; typecheck, lint e PHP lint aprovados. Build, typecheck e lint de T5 passaram. A Store API devolve opções de venda e consulta, autoria aprovada, e exclui variante em revisão sem incluir preço na extensão.
 - **Blockers**: nenhum para T5. Volumes de ensaios anteriores preservados; nenhuma remoção com `--volumes` executada.
-- **Next step**: iniciar T6. T6 deve registrar extensões Store API com `woocommerce_blocks_loaded` e expor apenas variantes publicáveis, preservando obras sob consulta publicadas.
+- **Next step**: validar mensagem com `check_commit.py`, commitar T6 atomicamente e iniciar T7.
 - **Branch**: `codex/ponto-e-alma-v1`.

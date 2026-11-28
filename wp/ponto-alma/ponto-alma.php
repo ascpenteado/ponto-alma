@@ -5,3 +5,5 @@
  */
 
 require_once __DIR__ . '/ponto-alma/import/importer.php';
+
+require_once __DIR__ . '/ponto-alma/catalog/public-product.php';

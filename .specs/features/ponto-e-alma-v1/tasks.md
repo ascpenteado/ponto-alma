@@ -205,8 +205,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] Contrato Woo verifica uma obra mista, uma integralmente sob consulta e uma variante em revisão.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] Contrato Woo verifica uma obra mista, uma integralmente sob consulta e uma variante em revisão; autoria pública consta no mesmo contrato e a extensão não expõe preço.
+- [x] Gate Full passa para o escopo da tarefa. Playwright 4/4; Vitest 8/8; typecheck, lint e PHP lint aprovados.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
