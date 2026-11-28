@@ -1551,3 +1551,82 @@ test("[CHK-11] [CHK-06] exige nova revisão após aumento ou redução no total 
     setPrice("120");
   }
 });
+
+async function tabTo(page: import("@playwright/test").Page, control: import("@playwright/test").Locator) {
+  for (let step = 0; step < 16; step++) {
+    if (await control.evaluate((node) => node === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(control).toBeFocused();
+  await expect(control).toHaveCSS("outline-style", "solid");
+}
+
+test("[CHK-01] [CHK-05] [WEB-08] conclui como visitante por teclado e recupera resposta perdida", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(site + "/loja");
+  const work = page.getByRole("main").getByRole("link", { name: /Matriz de formatos fixture/ });
+  await tabTo(page, work);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(site + "/loja/pa-t11-work");
+
+  const add = page.getByRole("button", { name: "Adicionar à sacola" });
+  await tabTo(page, add);
+  await page.keyboard.press("Enter");
+  const bag = page.getByRole("link", { name: "Ver sacola" });
+  await expect(bag).toBeVisible();
+  await tabTo(page, bag);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(site + "/sacola");
+
+  const checkout = page.getByRole("link", { name: "Continuar para o checkout" });
+  await expect(checkout).toBeVisible();
+  await tabTo(page, checkout);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(site + "/checkout");
+  await expect(page.getByRole("heading", { name: "Finalizar pedido" })).toBeVisible();
+
+  const email = randomUUID() + "@example.test";
+  for (const [label, value] of [
+    ["Nome", visitor.first_name], ["Sobrenome", visitor.last_name], ["E-mail", email],
+    ["CEP", visitor.postcode], ["Endereço e número", visitor.address_1], ["Cidade", visitor.city],
+  ]) {
+    const field = page.getByRole("textbox", { name: label, exact: true });
+    await tabTo(page, field);
+    await page.keyboard.insertText(value);
+  }
+  const state = page.getByRole("combobox", { name: "Estado" });
+  await tabTo(page, state);
+  await state.selectOption("SP");
+  const calculate = page.getByRole("button", { name: "Consultar entrega" });
+  await tabTo(page, calculate);
+  await page.keyboard.press("Enter");
+
+  const rate = page.getByRole("radio", { name: /Frete fixo Brasil/ });
+  await expect(rate).toBeChecked();
+  await tabTo(page, rate);
+  const payment = page.getByRole("radio", { name: "Transferência bancária" });
+  await tabTo(page, payment);
+  await page.keyboard.press("Space");
+  await expect(payment).toBeChecked();
+  const summary = page.getByRole("region", { name: "Resumo do pedido" });
+  await expect(summary.getByText(/R\$\s*145,00/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  let submissions = 0;
+  await page.route("**/api/checkout", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    submissions++;
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.abort();
+  });
+
+  const submit = page.getByRole("button", { name: "Fazer pedido" });
+  await tabTo(page, submit);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: /consultando a situação/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pedido recebido" })).toBeVisible();
+  await expect(page.getByText("Aguardando pagamento")).toBeVisible();
+  expect(submissions).toBe(1);
+  expect(wooEval("echo count(wc_get_orders(['billing_email' => '" + email + "']));")).toBe("1");
+});

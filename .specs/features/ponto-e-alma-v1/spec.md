@@ -170,7 +170,7 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | CART-05 | Selecionar variantes e manter a sacola | Execute | Done |
 | CART-06 | Selecionar variantes e manter a sacola | Execute | Done |
 | CART-07 | Selecionar variantes e manter a sacola | Execute | Done |
-| CHK-01 | Fechar o pedido no site público | Specify | Pending |
+| CHK-01 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-02 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-03 | Fechar o pedido no site público | Execute | In Progress |
 | CHK-04 | Fechar o pedido no site público | Execute | In Progress |

@@ -483,8 +483,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E [CHK-01] conclui o fluxo como visitante. [WEB-08] percorre vitrine, sacola e checkout por teclado.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E [CHK-01] conclui o fluxo como visitante. [WEB-08] percorre vitrine, sacola e checkout por teclado.
+- [x] Gate Full passou com Playwright 20/20, Vitest 18/18, tipos e lint. A jornada de 390 px efetuou a compra por teclado e recuperou a resposta perdida por leitura.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
