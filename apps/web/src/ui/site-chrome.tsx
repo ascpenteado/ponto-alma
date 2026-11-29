@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import styles from "./site-chrome.module.css";
 
@@ -9,7 +10,13 @@ export function SiteHeader({ current }: SiteHeaderProps) {
   return (
     <header className={styles.header + " bg-gallery-paper text-gallery-ink"}>
       <Link className={styles.wordmark} href="/" aria-label="Ponto e Alma, início">
-        Ponto e Alma
+        <Image
+          src="/brand/ponto-e-alma.png"
+          width={2959}
+          height={1391}
+          unoptimized
+          alt=""
+        />
       </Link>
       <nav aria-label="Navegação principal">
         <Link href="/loja" aria-current={current === "store" ? "page" : undefined}>

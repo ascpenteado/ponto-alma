@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Ponto e Alma Galeria",
+  icons: { icon: { url: "/brand/ponto-e-alma.png", type: "image/png" } },
   description: "Obras selecionadas em fotografia e caricatura.",
 };
 
