@@ -46,7 +46,7 @@ export function VariantSelector({ workName, variants, whatsappNumber }: Props) {
     const accepted = result.ok && result.cart.items.some((item) => item.id === variantId);
     setNotice({
       message: result.ok
-        ? accepted ? "Formato adicionado à sacola." : "Não foi possível confirmar o formato na sacola. Confira os itens."
+        ? accepted ? "Formato adicionado ao carrinho." : "Não foi possível confirmar o formato no carrinho. Confira os itens."
         : result.message,
       error: !accepted,
       offerCart: result.ok || result.needsRefresh,
@@ -81,17 +81,17 @@ export function VariantSelector({ workName, variants, whatsappNumber }: Props) {
             aria-disabled={blocked}
             onClick={() => void addToCart(selected.id)}
           >
-            Adicionar à sacola
+            Adicionar ao carrinho
           </button>
         </>
       ) : (
         <p className={styles.unavailable} role="status">Este formato está indisponível para compra no momento.</p>
       )}
-      <p className="empty:sr-only" role="status">{pending ? "Adicionando à sacola…" : notice?.error ? "" : notice?.message}</p>
+      <p className="empty:sr-only" role="status">{pending ? "Adicionando ao carrinho…" : notice?.error ? "" : notice?.message}</p>
       {notice?.error && <p className={styles.unavailable} role="alert">{notice.message}</p>}
       {notice?.offerCart && (
         <Link className="font-semibold text-gallery-terracotta underline underline-offset-4" href="/sacola">
-          Ver sacola
+          Ver carrinho
         </Link>
       )}
     </section>

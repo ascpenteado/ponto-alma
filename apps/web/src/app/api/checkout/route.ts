@@ -27,7 +27,7 @@ function missing() {
 
 const reviewMessages = {
   total_changed: "O total mudou. Confira o valor atualizado antes de fazer o pedido.",
-  review_changed: "A sacola ou a entrega mudou. Confira a revisão antes de fazer o pedido.",
+  review_changed: "O carrinho ou a entrega mudou. Confira a revisão antes de fazer o pedido.",
   payment_unavailable: "O meio de pagamento escolhido ficou indisponível. Reveja os meios disponíveis.",
 } as const;
 
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
 
   const session = cartSession(request.cookies);
   const token = cartToken(request);
-  if (!session || !token) return rejected("A sessão expirou. Abra a sacola para continuar.", 409);
+  if (!session || !token) return rejected("A sessão expirou. Abra o carrinho para continuar.", 409);
 
   const input = await request.json().catch(() => null);
   const attempt = input?.attempt;
@@ -90,9 +90,9 @@ export async function POST(request: NextRequest) {
       if (typeof result.reason === "string" && Object.hasOwn(reviewMessages, result.reason)) {
         return await revised(request, result.reason as keyof typeof reviewMessages, session, token);
       }
-      return rejected("O WooCommerce recusou o pedido. Confira os dados e as condições da sacola.", 422);
+      return rejected("O WooCommerce recusou o pedido. Confira os dados e as condições do carrinho.", 422);
     }
-    if (result.state === "expired") return rejected("A sessão expirou. Abra a sacola para continuar.", 409);
+    if (result.state === "expired") return rejected("A sessão expirou. Abra o carrinho para continuar.", 409);
     return processing(result.receipt);
   } catch {
     // The request may already have reached WooCommerce. Recover through GET.
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
       if (token && typeof result.reason === "string" && Object.hasOwn(reviewMessages, result.reason)) {
         return await revised(request, result.reason as keyof typeof reviewMessages, session, token);
       }
-      return rejected("O WooCommerce recusou o pedido. Confira os dados e as condições da sacola.", 422);
+      return rejected("O WooCommerce recusou o pedido. Confira os dados e as condições do carrinho.", 422);
     }
     return processing(result.receipt);
   } catch {

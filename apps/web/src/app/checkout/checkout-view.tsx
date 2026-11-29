@@ -103,7 +103,7 @@ export function CheckoutView() {
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
   const [address, setAddress] = useState<Address | null>(null);
   const [payment, setPayment] = useState<PaymentMethod["id"] | null>(null);
-  const [progress, setProgress] = useState("Carregando sacola…");
+  const [progress, setProgress] = useState("Carregando carrinho…");
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [poll, setPoll] = useState(0);
@@ -247,7 +247,7 @@ export function CheckoutView() {
         {error && <p className="font-semibold text-gallery-terracotta" role="alert">{error}</p>}
         {pending && <button type="button" className={action} onClick={() => setPoll((value) => value + 1)}>Consultar pedido</button>}
       </div>
-      {!pending && cart?.items.length === 0 && <p>Sua sacola está vazia.</p>}
+      {!pending && cart?.items.length === 0 && <p>Seu carrinho está vazio.</p>}
       {!pending && cart && cart.items.length > 0 && (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)] xl:gap-16">
           <div className="space-y-7">
@@ -328,7 +328,7 @@ export function CheckoutView() {
           <CheckoutSummary cart={cart} quote={quote} />
         </div>
       )}
-      {!pending && <Link href="/sacola" className={action + " mt-6"}>Voltar à sacola</Link>}
+      {!pending && <Link href="/sacola" className={action + " mt-6"}>Voltar ao carrinho</Link>}
     </div>
   );
 }

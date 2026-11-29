@@ -38,8 +38,8 @@ const rejectionMessages = new Map([
   ["woocommerce_rest_product_invalid_id", "O formato selecionado não está disponível."],
   ["woocommerce_rest_invalid_variation_data", "Os atributos deste formato mudaram. Consulte a ficha para escolher novamente."],
   ["woocommerce_rest_missing_variation_data", "O formato selecionado precisa de mais informações para ser comprado."],
-  ["woocommerce_rest_cart_invalid_key", "O item já não está na sacola. Atualize a página para conferir."],
-  ["woocommerce_rest_cart_invalid_item", "O item já não está na sacola. Atualize a página para conferir."],
+  ["woocommerce_rest_cart_invalid_key", "O item já não está no carrinho. Atualize a página para conferir."],
+  ["woocommerce_rest_cart_invalid_item", "O item já não está no carrinho. Atualize a página para conferir."],
   ["woocommerce_rest_cart_invalid_product", "O item já não está disponível. Atualize a página para conferir."],
   ["invalid_quantity", "A quantidade solicitada está fora dos limites de quantidade para este item."],
   ["readonly_quantity", "O WooCommerce não permite alterar a quantidade deste item."],
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
   try {
     if (!token) {
       if (mutation.action !== "add") {
-        return cartJson({ message: "A sessão da sacola expirou. Atualize a página para continuar." }, 409);
+        return cartJson({ message: "A sessão do carrinho expirou. Atualize a página para continuar." }, 409);
       }
       const initial = await requestWooCart("");
       if (!initial.ok) return unavailableCart();
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     if (upstream.status >= 400 && upstream.status < 500) {
       const error = await upstream.json().catch(() => null) as { code?: string } | null;
       const message = rejectionMessages.get(error?.code ?? "")
-        ?? "O WooCommerce recusou a alteração. Confira o item e a quantidade na sacola.";
+        ?? "O WooCommerce recusou a alteração. Confira o item e a quantidade no carrinho.";
       return cartJson({ message }, upstream.status);
     }
   } catch {
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
   }
 
   const uncertain = cartJson({
-    message: "Não foi possível confirmar a alteração. Atualize a sacola antes de tentar novamente.",
+    message: "Não foi possível confirmar a alteração. Atualize o carrinho antes de tentar novamente.",
   }, 503);
   return token ? withCartSession(request, uncertain, token) : uncertain;
 }

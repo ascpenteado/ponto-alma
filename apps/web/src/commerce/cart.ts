@@ -2,6 +2,7 @@ export type CartItem = {
   key: string;
   id: number;
   name: string;
+  image: { src: string; alt: string } | null;
   sku: string;
   quantity: number;
   quantityLimits: {

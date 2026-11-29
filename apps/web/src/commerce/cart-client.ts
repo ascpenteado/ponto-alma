@@ -6,8 +6,8 @@ type CartResult =
 
 export async function fetchCart(action?: CartAction, signal?: AbortSignal): Promise<CartResult> {
   const fallback = action
-    ? "Não foi possível confirmar a alteração. Atualize a sacola antes de tentar novamente."
-    : "Não foi possível consultar a sacola agora. Tente novamente.";
+    ? "Não foi possível confirmar a alteração. Atualize o carrinho antes de tentar novamente."
+    : "Não foi possível consultar o carrinho agora. Tente novamente.";
   try {
     const response = await fetch("/api/sacola", {
       method: action ? "POST" : "GET",

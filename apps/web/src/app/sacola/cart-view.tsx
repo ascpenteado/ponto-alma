@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Cart, CartAction, CartItem } from "@/commerce/cart";
@@ -32,7 +33,14 @@ function CartLine({ item, total, blocked, onChange }: LineProps) {
   }
 
   return (
-    <li className="grid gap-3 border-t border-[#c8c3b7] py-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+    <li className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-t border-[#c8c3b7] py-6 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:gap-5">
+      <div className="relative aspect-square overflow-hidden bg-[#ece6da]">
+        {item.image ? (
+          <Image className="object-cover" src={item.image.src} alt={item.image.alt} fill sizes="(min-width: 640px) 6rem, 5rem" unoptimized />
+        ) : (
+          <span className="flex h-full items-center justify-center px-2 text-center text-xs text-[#57584f]">Imagem indisponível</span>
+        )}
+      </div>
       <div className="space-y-2">
         <h2 className="font-[family-name:var(--font-display)] text-[1.6rem] leading-tight">{item.name}</h2>
         {item.variation.length > 0 && (
@@ -73,14 +81,14 @@ function CartLine({ item, total, blocked, onChange }: LineProps) {
           Remover<span className="sr-only"> {item.name}</span>
         </button>
       </div>
-      <p className="self-start font-semibold sm:text-right">{total}</p>
+      <p className="col-start-2 self-start font-semibold sm:col-start-3 sm:text-right">{total}</p>
     </li>
   );
 }
 
 export function CartView() {
   const [cart, setCart] = useState<Cart | null>(null);
-  const [pending, setPending] = useState("Carregando sacola…");
+  const [pending, setPending] = useState("Carregando carrinho…");
   const [status, setStatus] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
   const inFlight = useRef(true);
@@ -101,14 +109,14 @@ export function CartView() {
   async function apply(action?: CartAction) {
     if (inFlight.current || (action && failure?.needsRefresh)) return;
     inFlight.current = true;
-    setPending(action ? "Recalculando sacola…" : "Consultando sacola…");
+    setPending(action ? "Recalculando carrinho…" : "Consultando carrinho…");
     setStatus("");
     setFailure(null);
 
     const result = await fetchCart(action);
     if (result.ok) {
       setCart(result.cart);
-      setStatus(action?.action === "remove" ? "Item removido da sacola." : action ? "Quantidade atualizada." : "Sacola atualizada.");
+      setStatus(action?.action === "remove" ? "Item removido do carrinho." : action ? "Quantidade atualizada." : "Carrinho atualizado.");
       if (!action || action.action === "remove") heading.current?.focus();
     } else {
       setFailure(result);
@@ -134,7 +142,7 @@ export function CartView() {
         tabIndex={-1}
         className={"mb-6 font-[family-name:var(--font-display)] text-[clamp(3.5rem,8vw,7rem)] leading-none tracking-[-.06em] " + focusRing}
       >
-        Sacola
+        Carrinho
       </h1>
       <div className="mb-4 min-h-6">
         <p role="status">{pending || status}</p>
@@ -142,7 +150,7 @@ export function CartView() {
           <>
             <p className="font-semibold text-gallery-terracotta" role="alert">{failure.message}</p>
             {(!cart || failure.needsRefresh) && (
-              <button type="button" className={textAction} onClick={() => void apply()}>Atualizar sacola</button>
+              <button type="button" className={textAction} onClick={() => void apply()}>Atualizar carrinho</button>
             )}
           </>
         )}
@@ -150,7 +158,7 @@ export function CartView() {
       {cart && (
         cart.items.length === 0 ? (
           <div className="border-t border-[#c8c3b7] pt-6">
-            <p>Sua sacola está vazia.</p>
+            <p>Seu carrinho está vazio.</p>
             <Link className={textAction} href="/loja">Explorar a loja</Link>
           </div>
         ) : (
@@ -161,14 +169,14 @@ export function CartView() {
               ))}
             </ul>
             <section aria-labelledby="cart-summary" className="space-y-6 border border-[#c8c3b7] bg-[#ece6da] p-6">
-              <h2 id="cart-summary" className="font-[family-name:var(--font-display)] text-2xl">Resumo da sacola</h2>
+              <h2 id="cart-summary" className="font-[family-name:var(--font-display)] text-2xl">Resumo do carrinho</h2>
               <dl className="space-y-3">
                 <div className="flex justify-between gap-4">
                   <dt>Subtotal das obras</dt>
                   <dd>{format(cart.totals.subtotal)}</dd>
                 </div>
                 <div className="flex justify-between gap-4 border-t border-[#c8c3b7] pt-3 font-semibold">
-                  <dt>Total da sacola</dt>
+                  <dt>Total do carrinho</dt>
                   <dd>{format(cart.totals.total)}</dd>
                 </div>
               </dl>

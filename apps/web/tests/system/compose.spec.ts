@@ -692,7 +692,7 @@ foreach ([
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Sacola", exact: true })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Carrinho", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
   expect(await search.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe("3px");

@@ -19,7 +19,7 @@ export function SiteHeader({ current }: SiteHeaderProps) {
           A galeria
         </Link>
         <Link href="/sacola" aria-current={current === "cart" ? "page" : undefined}>
-          Sacola
+          Carrinho
         </Link>
       </nav>
     </header>

@@ -9,6 +9,7 @@ export const checkoutAttemptPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89
 const privateHeaders = { "Cache-Control": "private, no-store" };
 
 type WooCartItem = Pick<CartItem, "key" | "id" | "name" | "sku" | "quantity" | "variation"> & {
+  images?: Array<{ src: string; thumbnail: string; alt: string }>;
   quantity_limits: {
     minimum: number;
     maximum: number;
@@ -67,10 +68,11 @@ export function requestWooCart(path: string, token?: string, body?: object) {
 
 export function presentCart(cart: WooCart): Cart {
   return {
-    items: cart.items.map(({ key, id, name, sku, quantity, quantity_limits, variation, totals }) => ({
+    items: cart.items.map(({ key, id, name, sku, quantity, quantity_limits, variation, totals, images }) => ({
       key,
       id,
       name,
+      image: images?.[0] ? { src: images[0].thumbnail || images[0].src, alt: images[0].alt || name } : null,
       sku,
       quantity,
       quantityLimits: {
@@ -122,5 +124,5 @@ export function withCartSession(request: NextRequest, response: NextResponse, to
 }
 
 export function unavailableCart() {
-  return cartJson({ message: "Não foi possível consultar a sacola agora. Tente novamente." }, 503);
+  return cartJson({ message: "Não foi possível consultar o carrinho agora. Tente novamente." }, 503);
 }

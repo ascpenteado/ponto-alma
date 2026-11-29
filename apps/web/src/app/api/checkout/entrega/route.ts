@@ -8,7 +8,7 @@ function unavailable() {
 }
 
 function expired() {
-  return cartJson({ message: "A sessão expirou. Abra a sacola para continuar." }, 409);
+  return cartJson({ message: "A sessão expirou. Abra o carrinho para continuar." }, 409);
 }
 
 export async function POST(request: NextRequest) {
