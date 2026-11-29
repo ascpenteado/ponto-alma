@@ -186,7 +186,7 @@ No ambiente de homologação, restaurar os dados de teste, conferir os redirecio
 | OPS-03 | Homologar e publicar a nova loja | Execute | In Progress |
 | OPS-04 | Homologar e publicar a nova loja | Execute | Done |
 | OPS-05 | Homologar e publicar a nova loja | Execute | In Progress |
-| OPS-06 | Homologar e publicar a nova loja | Specify | Pending |
+| OPS-06 | Homologar e publicar a nova loja | Execute | In Progress |
 
 39 critérios identificados. O vínculo com as provas será preenchido em Tasks.
 
