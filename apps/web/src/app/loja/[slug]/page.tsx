@@ -2,19 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicVariantsForWork, getPublicWorkBySlug } from "@/catalog/query";
+import { sanitizeEditorialHtml } from "@/content/institutional-pages";
 import { publicUrl } from "@/routing/public-url";
 import { SiteFooter, SiteHeader } from "@/ui/site-chrome";
 import { VariantSelector } from "./variant-selector";
 import styles from "./product.module.css";
-
-function plainText(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -40,6 +32,7 @@ export default async function ProductPage({
   }));
   const whatsappNumber = (process.env.WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
   const image = work.images[0];
+  const description = sanitizeEditorialHtml(work.description || work.shortDescription);
 
   return (
     <>
@@ -74,9 +67,9 @@ export default async function ProductPage({
             </p>
             <h1>{work.name}</h1>
             {work.author && <p className={styles.author}>Por {work.author}</p>}
-            <p className={styles.description}>
-              {plainText(work.description || work.shortDescription)}
-            </p>
+            {description && (
+              <div className={styles.description} dangerouslySetInnerHTML={{ __html: description }} />
+            )}
             <VariantSelector
               workName={work.name}
               variants={variants}

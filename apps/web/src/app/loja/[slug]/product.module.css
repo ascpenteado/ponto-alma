@@ -15,6 +15,10 @@
 .details h1 { margin: .8rem 0; font: 500 clamp(2.6rem, 5vw, 5rem)/.97 Georgia, serif; letter-spacing: -.06em; }
 .author { color: #57584f; }
 .description { max-width: 36rem; margin: 1.5rem 0 2rem; font-size: 1.02rem; line-height: 1.7; }
+.description > * + * { margin-top: .9rem; }
+.description :where(h2, h3, h4) { font-weight: 700; }
+.description ul { list-style-type: disc; padding-inline-start: 1.4em; }
+.description ol { list-style-type: decimal; padding-inline-start: 1.4em; }
 .selection { display: grid; gap: .75rem; max-width: 28rem; border-top: 1px solid #c8c3b7; padding-top: 1.25rem; }
 .selection label { font-weight: 700; }
 .selection select { width: 100%; min-height: 3rem; padding: .65rem; border: 1px solid #817d72; border-radius: 0; background: #fffefa; color: inherit; font: inherit; }
