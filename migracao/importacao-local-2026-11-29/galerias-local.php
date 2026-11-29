@@ -1,11 +1,15 @@
 <?php
 // Synchronize the additional recovered images for the local Galax import.
-if (get_option('siteurl') !== 'http://localhost:8089') {
-    WP_CLI::error('Este lote se destina exclusivamente à prévia local.');
+$site = wp_parse_url(get_option('siteurl'));
+if (!in_array($site['host'] ?? '', ['localhost', '127.0.0.1', '[::1]'], true)) {
+    WP_CLI::error('Este lote se destina exclusivamente ao WordPress local.');
 }
 
-$source = '/catalogo/galax-publico-2026-11-29';
-$rows = json_decode(file_get_contents('/catalogo/importacao-local-2026-11-29/galerias-local.json'), true, 512, JSON_THROW_ON_ERROR);
+$source = dirname(__DIR__) . '/galax-publico-2026-11-29';
+$rows = json_decode(file_get_contents(__DIR__ . '/galerias-local.json'), true, 512, JSON_THROW_ON_ERROR);
+if (!empty($args)) {
+    $rows = array_filter($rows, static fn($row) => in_array($row['slug_obra'], $args, true));
+}
 $groups = [];
 foreach ($rows as $row) {
     $groups[$row['slug_obra']][] = $row;
@@ -69,7 +73,7 @@ foreach ($groups as $slug => $images) {
     $product->save();
 }
 
-if (count($verified) !== 22) {
+if (!$rows || count($verified) !== count($rows)) {
     WP_CLI::error('Total de fotos diferente do manifesto local.');
 }
-WP_CLI::success('22 fotos conferidas nas 17 obras, incluindo as cinco fotos adicionais da galeria.');
+WP_CLI::success(sprintf('%d fotos conferidas em %d obras.', count($verified), count($groups)));

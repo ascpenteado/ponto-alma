@@ -1,15 +1,20 @@
 # Ponto e Alma Galeria
 
-Para rodar a partir da raiz do repositório, use Docker com Compose.
+Na raiz do repositório, com o Docker e o Compose disponíveis, rode:
 
 ```sh
-docker compose up --detach --wait db wordpress
-docker compose run --rm --no-deps --entrypoint sh wp-cli /workspace/infra/wp-local/setup.sh
-docker compose up --detach --wait web
+./up.sh
 ```
 
-Abra [a vitrine](http://localhost:3000) ou [o painel WordPress](http://localhost:8081/wp-admin/).
-O setup prepara dados comerciais sintéticos e as credenciais locais definidas no Compose. Para executar outro projeto Compose em paralelo, escolha um nome novo com `-p` e portas livres com `WEB_PORT` e `WORDPRESS_PORT`. Use as mesmas opções nas três etapas.
+Na primeira execução, o comando prepara o WordPress e o WooCommerce, importa as 17 obras, as 360 variantes e as 22 fotos e ativa a home com a curadoria inicial. O WooCommerce usa entrega e transferência de teste. Quando o ambiente já estiver preparado, o comando reutiliza os volumes e preserva as edições locais.
+
+Abra [a vitrine](http://localhost:3000/) ou [o painel WordPress](http://localhost:8081/wp-admin/). A conta local padrão é `local-admin` com senha `local-only-password`. Para parar os serviços e manter os dados, rode `docker compose stop`.
+
+Para subir outra cópia em paralelo, use um nome de projeto e portas livres:
+
+```sh
+COMPOSE_PROJECT_NAME=ponto-alma-outro WEB_PORT=3012 WORDPRESS_PORT=8092 ./up.sh
+```
 
 ## Catálogo de demonstração
 

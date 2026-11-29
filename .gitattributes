@@ -1,0 +1,2 @@
+up.sh text eol=lf
+infra/wp-local/*.sh text eol=lf

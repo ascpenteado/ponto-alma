@@ -74,6 +74,10 @@ update_option(
     )
 );
 
+if ( getenv( 'PONTO_ALMA_SKIP_PRODUCT_FIXTURE' ) === '1' ) {
+    return;
+}
+
 $fixture_sku = 'PA-LOCAL-FIXTURE-001';
 $product_id  = wc_get_product_id_by_sku( $fixture_sku );
 $product     = $product_id ? wc_get_product( $product_id ) : new WC_Product_Simple();
