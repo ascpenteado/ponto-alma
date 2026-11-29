@@ -689,9 +689,11 @@ Proof: walk - No Railway autorizado, registrar obra, mídia e pedido de teste an
 
 **C37** - WHEN a equipe restaura o backup no ambiente de validação THEN o ambiente SHALL recuperar os registros de banco e as mídias incluídos no backup. (OPS-04, AC 4)
 Proof: walk - Restaurar o backup no ambiente de validação isolado, comparar os identificadores do banco e os checksums das mídias.
+Restauração executada em ambiente local isolado, com conferência de registros e checksums de mídia. Evidências em [Backup e restauração](../../../infra/backup/README.md).
 
 **C38** - WHEN um visitante abre uma URL antiga com redirecionamento acordado e sob controle da galeria THEN o novo ambiente SHALL responder com redirecionamento HTTP 301 para a ficha ou página correspondente. (OPS-05, AC 5)
 Proof: run system | ✓ [OPS-05]
+A prova local usa uma URL de teste. A homologação depende do mapa de URLs aprovado e executado no domínio sob controle da galeria.
 
 **C39** - WHEN o domínio público é liberado THEN a vitrine e o checkout SHALL entrar no ar na mesma virada, após aprovação do catálogo, da configuração real de frete e de um pedido de homologação por meio real de pagamento escolhido. (OPS-06, AC 6)
 Proof: walk - Conferir catálogo e regras aprovados, evidência de um pedido por meio de pagamento real, fretes configurados e vitrine mais checkout no mesmo evento de publicação autorizado.
