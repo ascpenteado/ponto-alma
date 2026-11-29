@@ -1,3 +1,5 @@
+import { decodeHTML } from "entities";
+
 export type CatalogCategory = { id: number; name: string; slug: string };
 
 export type CatalogVariant = {
@@ -53,7 +55,7 @@ function normalizeProduct(product: StoreProduct): CatalogWork | null {
   return {
     id,
     slug: String(product.slug),
-    name: String(product.name),
+    name: decodeHTML(product.name),
     description: product.description ?? "",
     shortDescription: product.short_description ?? "",
     images: (product.images ?? []).map(({ id: imageId, src, alt, srcset, sizes }) => ({ id: Number(imageId), src: String(src), alt: alt ?? "", srcset, sizes })).filter((image) => image.id > 0 && image.src),

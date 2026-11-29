@@ -79,7 +79,7 @@ test("[WEB-05] Store API pagina todo o catálogo e normaliza somente obras vari�
       extensions: { ponto_e_alma: { author: "Artista", variants: [{ id: "29", attributes: { pa_formato: "40 × 60 cm" }, commercial_mode: "consulta" }] } },
     });
     const products = url.searchParams.get("page") === "1"
-      ? [product(17, "Paisagem do Mar"), { ...product(99, "Item protegido"), is_password_protected: true }, { ...product(98, "Produto simples"), type: "simple" }]
+      ? [product(17, "Paisagem &#8211; Mar"), { ...product(99, "Item protegido"), is_password_protected: true }, { ...product(98, "Produto simples"), type: "simple" }]
       : [product(18, "Dedo de Deus")];
     return new Response(JSON.stringify(products), { headers: { "X-WP-TotalPages": "2" } });
   };
@@ -88,7 +88,7 @@ test("[WEB-05] Store API pagina todo o catálogo e normaliza somente obras vari�
     expect(requests.map((url) => url.searchParams.get("page"))).toEqual(["1", "2"]);
     expect(requests.every((url) => url.origin === "http://wordpress" && url.searchParams.get("catalog_visibility") === "catalog")).toBe(true);
     expect(catalog.map(({ id }) => id)).toEqual([17, 18]);
-    expect(catalog[0]).toMatchObject({ id: 17, author: "Artista", variants: [{ id: 29, attributes: { pa_formato: "40 × 60 cm" }, commercialMode: "consulta" }] });
+    expect(catalog[0]).toMatchObject({ id: 17, name: "Paisagem – Mar", author: "Artista", variants: [{ id: 29, attributes: { pa_formato: "40 × 60 cm" }, commercialMode: "consulta" }] });
     expect(catalog[0].images[0]).toMatchObject({ id: 23, src: "http://localhost:8081/mar.jpg" });
   } finally {
     if (previousUrl === undefined) delete process.env.WORDPRESS_INTERNAL_URL;
