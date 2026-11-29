@@ -1,11 +1,11 @@
 import sanitizeHtml from "sanitize-html";
 
-const institutionalSlugs = new Set([
+export const institutionalSlugs: readonly string[] = [
   "quem-somos",
   "contato",
   "trocas-e-devolucoes",
   "politica-de-privacidade",
-]);
+];
 
 type WordPressPage = {
   slug: string;
@@ -56,7 +56,7 @@ export async function getInstitutionalPage(
   slug: string,
   fetcher: typeof fetch = fetch,
 ): Promise<InstitutionalPage | null> {
-  if (!institutionalSlugs.has(slug)) {
+  if (!institutionalSlugs.includes(slug)) {
     return null;
   }
 

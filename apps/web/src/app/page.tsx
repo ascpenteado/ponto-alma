@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getEditorialHome } from "@/editorial/home";
 import { EditorialMotion } from "@/editorial/motion";
+import { publicUrl } from "@/routing/public-url";
 import { SiteFooter, SiteHeader } from "@/ui/site-chrome";
 import styles from "./home.module.css";
+
+export const metadata: Metadata = { alternates: { canonical: publicUrl("/") } };
 
 export default async function HomePage() {
   await connection();

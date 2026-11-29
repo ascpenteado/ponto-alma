@@ -26,6 +26,7 @@ const compose = (...args: string[]) =>
   execFileSync("docker", ["compose", "--project-name", composeProject, ...args], {
     cwd: root,
     encoding: "utf8",
+    env: { ...process.env, PUBLIC_SITE_URL: "http://localhost:3000", PONTO_ALMA_TEST_LEGACY_FIXTURE: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
 
@@ -1687,4 +1688,43 @@ test("[CHK-06] [CHK-09] [CHK-10] traz a situação do Woo e protege a confirmaç
   } finally {
     await guest.close();
   }
+});
+
+test("[OPS-05] redireciona a fixture legada com 301 para os destinos canônicos", async ({ request }) => {
+  const origin = "http://localhost:3000";
+  const routes = [
+    ["/galax-fixture/catalogo/obra", "/loja/pa-t11-work"],
+    ["/galax-fixture/a-galeria", "/quem-somos"],
+  ];
+
+  for (const [source, destination] of routes) {
+    const response = await request.get(origin + source, { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+    expect(response.headers().location).toBe(destination);
+  }
+
+  const unlisted = await request.get(origin + "/galax-fixture/sem-mapa", { maxRedirects: 0 });
+  expect(unlisted.status()).toBe(404);
+  expect(unlisted.headers().location).toBeUndefined();
+
+  const suppliedTarget = await request.get(
+    origin + "/galax-fixture/a-galeria?destination=https%3A%2F%2Fexample.invalid%2F",
+    { maxRedirects: 0 },
+  );
+  expect(suppliedTarget.status()).toBe(301);
+  const location = new URL(suppliedTarget.headers().location, origin);
+  expect(location.origin).toBe(origin);
+  expect(location.pathname).toBe("/quem-somos");
+
+  for (const [, destination] of routes) {
+    const targetPage = await request.get(origin + destination);
+    expect(targetPage.ok()).toBe(true);
+    expect(await targetPage.text()).toContain(`<link rel="canonical" href="${origin + destination}"`);
+  }
+  const sitemap = await request.get(origin + "/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+  expect(xml).toContain(`<loc>${origin}/loja/pa-t11-work</loc>`);
+  expect(xml).toContain(`<loc>${origin}/quem-somos</loc>`);
+  expect(xml).not.toContain(`${origin}/checkout`);
 });

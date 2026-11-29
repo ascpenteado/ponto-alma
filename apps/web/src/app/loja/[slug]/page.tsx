@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicVariantsForWork, getPublicWorkBySlug } from "@/catalog/query";
+import { publicUrl } from "@/routing/public-url";
 import { SiteFooter, SiteHeader } from "@/ui/site-chrome";
 import { VariantSelector } from "./variant-selector";
 import styles from "./product.module.css";
@@ -12,6 +14,11 @@ function plainText(html: string): string {
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return { alternates: { canonical: publicUrl("/loja/" + encodeURIComponent(slug)) } };
 }
 
 export default async function ProductPage({

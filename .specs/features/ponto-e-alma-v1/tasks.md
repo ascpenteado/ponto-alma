@@ -553,8 +553,8 @@ T27 -> T28
 
 **Done when**:
 
-- [ ] E2E [OPS-05] compara status e destino para os caminhos da fixture.
-- [ ] Gate Full passa para o escopo da tarefa.
+- [x] E2E [OPS-05] confirma HTTP 301, destinos canônicos e sitemap com a fixture. O mapa real continua pendente de aprovação.
+- [x] Gate Full aprovado com Playwright 22/22, Vitest 18/18, tipos e lint.
 
 **Tests**: integração ou E2E co-localizado
 **Gate**: Full
@@ -699,5 +699,5 @@ Proof: walk - Conferir catálogo e regras aprovados, evidência de um pedido por
 ## Handoff
 
 **Settled mid-build**: nenhuma decisão de execução ainda.
-**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos e revisadas no HEAD 8da37fc. Em 2026-11-28, exec_vitrine (GPT-6-Luna) concluiu T9–T15 e a revisão independente confirmou o fechamento no HEAD 513a38d. Em 2026-11-28, exec_sacola (GPT-6.2-Sol) concluiu T16–T18 e a revisão independente confirmou o fechamento no HEAD 7440f27. Em 2026-11-28, exec_checkout (GPT-6.2-Astra) iniciou T19 e atingiu o limite de uso durante o teste. O orquestrador concluiu e revisou T19 no commit 1c8c007. exec_checkout_retomada (GPT-6.2-Sol) concluiu T20–T24 no HEAD 4817b00 e entregou o gate de checkout local. exec_operacao_local (GPT-6.2-Sol) recebeu a implementação local de T25–T28 em 2026-11-28.
+**Dispatched**: exec_fundacao_catalogo para T1–T8, GPT-6-Luna, a partir da aprovação inicial no branch codex/ponto-e-alma-v1. Retornou após bloqueio de disco durante T5. Em 2026-11-28, exec_catalogo_retomada (GPT-6-Luna) retomou T5–T8 no HEAD 888a0c3 com a implementação parcial de T5 preservada; T5–T8 concluídas em commits atômicos e revisadas no HEAD 8da37fc. Em 2026-11-28, exec_vitrine (GPT-6-Luna) concluiu T9–T15 e a revisão independente confirmou o fechamento no HEAD 513a38d. Em 2026-11-28, exec_sacola (GPT-6.2-Sol) concluiu T16–T18 e a revisão independente confirmou o fechamento no HEAD 7440f27. Em 2026-11-28, exec_checkout (GPT-6.2-Astra) iniciou T19 e atingiu o limite de uso durante o teste. O orquestrador concluiu e revisou T19 no commit 1c8c007. exec_checkout_retomada (GPT-6.2-Sol) concluiu T20–T24 no HEAD 4817b00 e entregou o gate de checkout local. exec_operacao_local (GPT-6.2-Sol) concluiu T25 em 81fb9a0 e T26 em aeee123. O orquestrador retomou os arquivos preservados e revisou T27 em 2026-11-29.
 **Walked**: o E2E de sacola percorreu a ficha sintética em `/loja/pa-t11-work` até `/sacola` a 390 px. Confirmou formato, recarga, isolamento, recálculo, recusa de estoque, recuperação por leitura e remoção até o estado vazio. O E2E de checkout partiu de /loja, adicionou a mesma variante e percorreu sacola e checkout por teclado em 390 px. A tarifa fixa brasileira e a transferência de teste produziram um pedido de R$ 145,00, com entrega de R$ 25,00, no estado aguardando pagamento. O recibo manteve número e situação na recarga da sessão original, e uma sessão separada recebeu confirmação indisponível. A homologação externa aguarda seus insumos.

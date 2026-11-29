@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { filterCatalog, getPublicCatalog } from "@/catalog/query";
+import { publicUrl } from "@/routing/public-url";
 import { SiteFooter, SiteHeader } from "@/ui/site-chrome";
 import styles from "./loja.module.css";
+
+export const metadata: Metadata = { alternates: { canonical: publicUrl("/loja") } };
 
 type SearchParams = {
   q?: string | string[];

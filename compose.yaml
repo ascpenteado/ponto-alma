@@ -95,6 +95,8 @@ services:
       - pnpm_cache:/pnpm
     environment:
       NEXT_TELEMETRY_DISABLED: "1"
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+      PONTO_ALMA_TEST_LEGACY_FIXTURE: ${PONTO_ALMA_TEST_LEGACY_FIXTURE:-0}
       WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-5500000000000} # Synthetic local fixture; production supplies the gallery number
       EDITORIAL_REVALIDATE_TOKEN: ${EDITORIAL_REVALIDATE_TOKEN:-local-editorial-revalidate-token}
       PONTO_ALMA_CHECKOUT_SECRET: ${PONTO_ALMA_CHECKOUT_SECRET:-local-checkout-secret-synthetic}
