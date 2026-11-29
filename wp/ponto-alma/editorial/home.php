@@ -78,6 +78,13 @@ function ponto_alma_is_public_work($workId)
 }
 
 add_action('init', static function () {
+    register_post_meta('page', 'pa_home_heading', [
+        'type' => 'string',
+        'single' => true,
+        'show_in_rest' => true,
+        'sanitize_callback' => 'sanitize_text_field',
+        'auth_callback' => 'ponto_alma_home_meta_can_edit',
+    ]);
     register_post_meta('page', 'pa_home_intro', [
         'type' => 'string',
         'single' => true,
@@ -155,6 +162,7 @@ add_action('add_meta_boxes_page', static function ($page) {
 function ponto_alma_render_home_metabox($page)
 {
     wp_nonce_field('ponto_alma_save_home', 'ponto_alma_home_nonce');
+    $heading = get_post_meta($page->ID, 'pa_home_heading', true);
     $intro = get_post_meta($page->ID, 'pa_home_intro', true);
     $featuredId = (int) get_post_meta($page->ID, 'pa_home_featured_work_id', true);
     $highlightIds = get_post_meta($page->ID, 'pa_home_highlight_work_ids', true);
@@ -162,6 +170,8 @@ function ponto_alma_render_home_metabox($page)
         $highlightIds = [];
     }
 
+    echo '<p><label for="ponto-alma-home-heading">Título da abertura</label></p>';
+    echo '<input class="widefat" type="text" id="ponto-alma-home-heading" name="ponto_alma_home_heading" value="' . esc_attr($heading) . '">';
     echo '<p><label for="ponto-alma-home-intro">Texto de abertura</label></p>';
     echo '<textarea class="widefat" id="ponto-alma-home-intro" name="ponto_alma_home_intro" rows="4">' . esc_textarea($intro) . '</textarea>';
     echo '<p><label for="ponto-alma-home-featured">Obra de abertura</label></p>';
@@ -215,6 +225,10 @@ add_action('save_post_page', static function ($pageId) {
         }
     }
 
+    if (isset($_POST['ponto_alma_home_heading'])) {
+        $heading = sanitize_text_field(wp_unslash($_POST['ponto_alma_home_heading']));
+        update_post_meta($pageId, 'pa_home_heading', $heading);
+    }
     update_post_meta($pageId, 'pa_home_intro', $intro);
     update_post_meta($pageId, 'pa_home_featured_work_id', $featuredId);
     update_post_meta($pageId, 'pa_home_highlight_work_ids', $highlightIds);

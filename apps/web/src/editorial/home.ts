@@ -8,6 +8,7 @@ type WordPressIndex = {
 type WordPressPage = {
   content?: { protected?: boolean };
   meta?: {
+    pa_home_heading?: string;
     pa_home_intro?: string;
     pa_home_featured_work_id?: number | string;
     pa_home_highlight_work_ids?: Array<number | string>;
@@ -15,12 +16,14 @@ type WordPressPage = {
 };
 
 export type EditorialHome = {
+  heading: string;
   intro: string;
   featuredWork: CatalogWork | null;
   highlightWorks: CatalogWork[];
 };
 
 const emptyHome: EditorialHome = {
+  heading: "",
   intro: "",
   featuredWork: null,
   highlightWorks: [],
@@ -80,6 +83,7 @@ export async function getEditorialHome(fetcher: typeof fetch = fetch): Promise<E
   const worksById = new Map(catalog.map((work) => [work.id, work]));
 
   return {
+    heading: typeof meta.pa_home_heading === "string" ? meta.pa_home_heading.trim() : "",
     intro: typeof meta.pa_home_intro === "string" ? meta.pa_home_intro : "",
     featuredWork: worksById.get(featuredId) ?? null,
     highlightWorks: highlightIds

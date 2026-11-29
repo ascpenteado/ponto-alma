@@ -12,5 +12,5 @@ test("a home mantém o acesso à loja enquanto o WordPress local aguarda instala
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]?.[0]).toBeInstanceOf(URL);
   expect(fetcher.mock.calls[0]?.[1]?.redirect).toBe("manual");
-  expect(home).toEqual({ intro: "", featuredWork: null, highlightWorks: [] });
+  expect(home).toEqual({ heading: "", intro: "", featuredWork: null, highlightWorks: [] });
 });

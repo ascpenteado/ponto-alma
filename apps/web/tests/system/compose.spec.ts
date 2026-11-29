@@ -1022,17 +1022,23 @@ echo wp_json_encode([
     {
       method: "POST",
       headers,
-      body: JSON.stringify({ meta: { pa_home_intro: "Texto publicado pela REST e revalidado." } }),
+      body: JSON.stringify({ meta: {
+        pa_home_heading: "Título editorial da galeria",
+        pa_home_intro: "Texto publicado pela REST e revalidado.",
+      } }),
     },
   );
   const revision = await updated.json();
   expect(updated.status, JSON.stringify(revision)).toBe(200);
+  expect(revision.meta.pa_home_heading).toBe("Título editorial da galeria");
   expect(revision.meta.pa_home_intro).toBe("Texto publicado pela REST e revalidado.");
 
   await expect.poll(async () => {
     const response = await fetchWithRetry(homeUrl);
     return response.text();
   }).toContain("Texto publicado pela REST e revalidado.");
+  const rendered = await fetchWithRetry(homeUrl);
+  expect(await rendered.text()).toMatch(/<h1[^>]*>Título editorial da galeria<\/h1>/);
 });
 
 
